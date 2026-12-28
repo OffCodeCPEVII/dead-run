@@ -93,8 +93,8 @@ function step(){
  }
 }
 function pic(k,X,h,y=186){const i=IMG[k];if(i&&i.width){x.save();x.imageSmoothingEnabled=false;x.drawImage(i,X,y-h,i.width*h/i.height,h);x.restore()}}
-function scrubChecker(im){try{const c=document.createElement('canvas'),cx=c.getContext('2d',{willReadFrequently:true});c.width=im.width;c.height=im.height;cx.drawImage(im,0,0);const d=cx.getImageData(0,0,c.width,c.height),a=d.data,w=c.width,h=c.height,seen=new Uint8Array(w*h),q=new Int32Array(w*h);let head=0,tail=0;function add(i){if(i<0||i>=w*h||seen[i])return;const p=i*4,lo=Math.min(a[p],a[p+1],a[p+2]),hi=Math.max(a[p],a[p+1],a[p+2]);if(lo<170||hi-lo>32)return;seen[i]=1;q[tail++]=i}for(let xx=0;xx<w;xx++){add(xx);add((h-1)*w+xx)}for(let yy=0;yy<h;yy++){add(yy*w);add(yy*w+w-1)}while(head<tail){const i=q[head++];a[i*4+3]=0;const xx=i%w,yy=(i/w)|0;if(xx)add(i-1);if(xx<w-1)add(i+1);if(yy)add(i-w);if(yy<h-1)add(i+w)}cx.putImageData(d,0,0);return c}catch(e){return im}}
-for(const k of ['common','fast','heavy','armor','b1','b2','b3','b4'])IMG[k].onload=()=>{IMG[k]=scrubChecker(IMG[k])};
+function scrubChecker(im){try{const c=document.createElement('canvas'),cx=c.getContext('2d',{willReadFrequently:true});c.width=im.width;c.height=im.height;cx.drawImage(im,0,0);const d=cx.getImageData(0,0,c.width,c.height),a=d.data,w=c.width,h=c.height,seen=new Uint8Array(w*h),q=new Int32Array(w*h);let head=0,tail=0;function add(i){if(i<0||i>=w*h||seen[i])return;const p=i*4,lo=Math.min(a[p],a[p+1],a[p+2]),hi=Math.max(a[p],a[p+1],a[p+2]);if(lo<65||hi-lo>38)return;seen[i]=1;q[tail++]=i}for(let xx=0;xx<w;xx++){add(xx);add((h-1)*w+xx)}for(let yy=0;yy<h;yy++){add(yy*w);add(yy*w+w-1)}while(head<tail){const i=q[head++];a[i*4+3]=0;const xx=i%w,yy=(i/w)|0;if(xx)add(i-1);if(xx<w-1)add(i+1);if(yy)add(i-w);if(yy<h-1)add(i+w)}cx.putImageData(d,0,0);return c}catch(e){return im}}
+for(const k of ['idle','w0','w2','w3','shoot','down','common','fast','heavy','armor','b1','b2','b3','b4','g0','g1','g2','g3'])IMG[k].onload=()=>{IMG[k]=scrubChecker(IMG[k])};
 function draw(){
  x.fillStyle='#101820';x.fillRect(0,0,240,220);
  // layered industrial skyline and roadway for a continuous rightward run
@@ -117,7 +117,7 @@ function draw(){
  // Render visible ground loot before the survivor reaches it.\n for(const d of loot){x.font='13px sans-serif';x.fillText(d.kind==='ammo'?'📦':'🩹',d.x,181)}\n for(const d of loot){x.font='13px sans-serif';x.fillText(d.kind==='gun'?'🔫':d.kind==='ammo'?'📦':'🩹',d.x,181)}\n // Survivor runs continuously to the right, facing right.
  if(over)pic('down',34,62);
  else if(z&&z.x<218&&shot>0)pic('shoot',35,62);
- else pic(['w0','w2','w3','w2'][(t/5|0)%4],35,62);
+ else pic(['w0','w2','w3','w2'][(t/5|0)%4],35,62);\n // Draw the currently equipped weapon over the survivor's hands so its model matches the selected gun.\n pic('g'+p.gun.g,62,13,151);
  // Enemy sprite art faces left and advances toward player.
  if(z){
   z.anim=(z.anim||0)+1;const h=z.boss?86:z.kind==='fast'?55:z.kind==='heavy'?68:z.kind==='armor'?66:58;
