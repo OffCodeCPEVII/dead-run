@@ -49,8 +49,8 @@ const IMG={},ASSET_FILES={"idle":"assets/idle.png.b64","w0":"assets/w0.png.b64",
 for(const[k,path]of Object.entries(ASSET_FILES)){const im=new Image();IMG[k]=im;fetch(path).then(r=>{if(!r.ok)throw Error('Asset '+path);return r.text()}).then(b64=>{im.src='data:image/'+(path.endsWith('.jpg.b64')?'jpeg':'png')+';base64,'+b64.trim()}).catch(()=>console.warn('Failed to load',path));}
 const STAGE=['เมืองร้าง','สถานีรถไฟใต้ดิน','โรงงาน','โรงพยาบาลกักกัน','ห้างสรรพสินค้า','ท่าเรือ','ฐานบนภูเขา','ห้องแล็บ','ฐานใต้ดิน','แกนกลาง'];
 const GUN=[['ปืนพก',1,34,1,'pistol'],['ปืนกลมือ',.6,16,2,'smg'],['ลูกซอง',2.2,60,3,'shotgun'],['ไรเฟิล',1.1,24,3,'rifle']],RAR=[['ทั่วไป','#999',1],['ไม่ธรรมดา','#3b4',1.25],['หายาก','#38f',1.6],['เอปิก','#a4e',2]];
-const fresh=()=>({lv:1,xp:0,hp:100,pts:0,atk:0,vit:0,med:0,meds:{bandage:1,firstaid:0,trauma:0},ammo:{pistol:30,smg:0,shotgun:0,rifle:0},scrap:0,cap:10,slots:12,gun:{g:0,r:0},bag:[],loot:[]});
-let p=fresh();try{const old=JSON.parse(localStorage.getItem(KEY));if(old)p={...p,...old,meds:{...p.meds,...old.meds},ammo:{...p.ammo,...old.ammo}}}catch(e){}
+const MAG={pistol:12,smg:30,shotgun:6,rifle:20},BOX={pistol:30,smg:60,shotgun:20,rifle:40},RESERVE={pistol:180,smg:270,shotgun:120,rifle:240};\nconst fresh=()=>({lv:1,xp:0,hp:100,pts:0,atk:0,vit:0,med:0,meds:{bandage:1,firstaid:0,trauma:0},ammo:{pistol:60,smg:0,shotgun:0,rifle:0},mag:{pistol:12,smg:0,shotgun:0,rifle:0},scrap:0,cap:10,slots:12,gun:{g:0,r:0},bag:[],loot:[]});
+let p=fresh();try{const old=JSON.parse(localStorage.getItem(KEY));if(old)p={...p,...old,meds:{...p.meds,...old.meds},ammo:{...p.ammo,...old.ammo},mag:{...p.mag,...old.mag}}}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(p))}catch(e){}};
 const maxHp=()=>100+p.lv*8+p.vit*20,dmg=g=>Math.round((9+p.lv+p.atk*3)*GUN[g.g][1]*RAR[g.r][2]),need=()=>p.lv*30,used=()=>p.bag.reduce((a,i)=>a+GUN[i.g][3],0),stage=()=>Math.min(9,p.cap/10-1);
 let z=null,t=0,cd=0,walk=80,scroll=0,shot=0,over=0,tab=0,pop=null,loot=[];
@@ -62,14 +62,14 @@ function spawn(boss){
  const hp=(boss?340:{common:42,fast:26,heavy:78,armor:66}[kind])*k;
  z={boss,kind,x:270,hp,max:hp,atk:(boss?13:5)*k,sp:boss?.34:kind==='fast'?1.05:kind==='heavy'?.48:.68,cd:0,hit:0,attack:0};
 }
-function die(){const b=z.boss,dx=z.x;z=null;walk=80;p.xp+=b?150:14+p.lv;p.scrap+=b?40:3;loot.push({kind:'gun',g:Math.random()*4|0,r:Math.random()<.12?2:Math.random()<.35?1:0,x:dx});if(Math.random()<.3)loot.push({kind:'ammo',a:GUN[p.gun.g][4],q:{pistol:30,smg:45,shotgun:20,rifle:30}[GUN[p.gun.g][4]],x:dx+8});if(Math.random()<.12)loot.push({kind:'heal',h:Math.random()<.75?'bandage':'firstaid',x:dx+16});
+function die(){const b=z.boss,dx=z.x;z=null;walk=80;p.xp+=b?150:14+p.lv;p.scrap+=b?40:3;/* ไม่มีการดรอปปืนจากซอมบี้ */if(Math.random()<(b?.95:.48)){const a=['pistol','smg','shotgun','rifle'][Math.random()*4|0];loot.push({kind:'ammo',a,q:BOX[a],x:dx});}if(Math.random()<(b?.55:.16))loot.push({kind:'heal',h:Math.random()<.58?'bandage':Math.random()<.82?'firstaid':'trauma',x:dx+16});
  if(b){p.cap+=10;p.med+=3;say('ชนะบอส! ด่านต่อไป: '+STAGE[stage()])}
  if(b||Math.random()<.18){const q=Math.random(),g={g:Math.random()*4|0,r:q<.6?0:q<.85?1:q<.96?2:3};
   if(used()+GUN[g.g][3]<=p.slots){p.bag.push(g);say('ได้ '+GUN[g.g][0]+' ('+RAR[g.r][0]+')')}else{p.scrap+=5*(g.r+1);say('กระเป๋าเต็ม ย่อยปืนเป็น Scrap แล้ว')}}
  while(p.lv<p.cap&&p.xp>=need()){p.xp-=need();p.lv++;p.pts++;p.hp=maxHp()}
  if(p.lv>=p.cap)p.xp=Math.min(p.xp,need());save();ui()}
 function step(){
- t++;shot--;if(pop&&--pop.n<0)pop=null;for(const d of loot)d.x-=1.35;for(let i=loot.length-1;i>=0;i--)if(loot[i].x<78){const d=loot[i];if(d.kind==='ammo'){p.ammo[d.a]=Math.min((p.ammo[d.a]||0)+d.q,({pistol:180,smg:270,shotgun:120,rifle:180}[d.a]));say('เก็บกระสุน '+d.q+' นัด')}else if(d.kind==='heal'){p.med=(p.med||0)+1;say('เก็บไอเท็มรักษา')}else{p.bag.push({g:d.g,r:d.r});say('เก็บ '+GUN[d.g][0])}loot.splice(i,1);save()}for(const d of loot)d.x-=1.35;for(let i=loot.length-1;i>=0;i--)if(loot[i].x<78){const d=loot[i];if(d.kind==='ammo'){p.ammo[d.a]=Math.min((p.ammo[d.a]||0)+d.q,({pistol:180,smg:270,shotgun:120,rifle:180}[d.a]));say('เก็บกระสุน '+d.q+' นัด')}else if(d.kind==='heal'){p.meds[d.h]=(p.meds[d.h]||0)+1;say('เก็บ '+(d.h==='bandage'?'ผ้าพันแผล':'ชุดปฐมพยาบาล'))}else{p.bag.push({g:d.g,r:d.r});say('เก็บ '+GUN[d.g][0])}loot.splice(i,1);save()}
+ t++;shot--;if(pop&&--pop.n<0)pop=null;for(const d of loot)d.x-=1.35;for(let i=loot.length-1;i>=0;i--)if(loot[i].x<78){const d=loot[i];if(d.kind==='ammo'){p.ammo[d.a]=Math.min((p.ammo[d.a]||0)+d.q,RESERVE[d.a]);say('เก็บกล่องกระสุน '+d.a.toUpperCase()+' +'+d.q)}else if(d.kind==='heal'){p.med=(p.med||0)+1;say('เก็บไอเท็มรักษา')}else if(d.kind==='gun'){/* ปิดการเก็บปืนดรอป */}loot.splice(i,1);save()}for(const d of loot)d.x-=1.35;for(let i=loot.length-1;i>=0;i--)if(loot[i].x<78){const d=loot[i];if(d.kind==='ammo'){p.ammo[d.a]=Math.min((p.ammo[d.a]||0)+d.q,({pistol:180,smg:270,shotgun:120,rifle:180}[d.a]));say('เก็บกระสุน '+d.q+' นัด')}else if(d.kind==='heal'){p.meds[d.h]=(p.meds[d.h]||0)+1;say('เก็บ '+(d.h==='bandage'?'ผ้าพันแผล':'ชุดปฐมพยาบาล'))}else{p.bag.push({g:d.g,r:d.r});say('เก็บ '+GUN[d.g][0])}loot.splice(i,1);save()}
  // The survivor keeps advancing to the right; the world scrolls left continuously.
  if(!over)scroll+=1.35;
  if(over){if(--over===0){p.hp=maxHp();walk=65}return}
@@ -82,7 +82,7 @@ function step(){
   else z.attack=Math.max(0,z.attack-1);
   // Auto-fire only when a target enters the weapon's engagement range.
   if(z.x<218&&--cd<=0){
-   const ak=GUN[p.gun.g][4];if((p.ammo[ak]||0)>0){p.ammo[ak]--;cd=GUN[p.gun.g][2];shot=9;}else{cd=28;shot=0;say('กระสุนหมด ใช้มีดต่อสู้');}
+   const ak=GUN[p.gun.g][4];if((p.mag[ak]||0)>0){p.mag[ak]--;cd=GUN[p.gun.g][2];shot=9;}else{cd=28;shot=0;say((p.ammo[ak]||0)>0?'แม็กกาซีนหมด กดรีโหลด':'กระสุนหมด ใช้มีดต่อสู้');}
    
    const c=Math.random()<.15,n=dmg(p.gun)*(c?2:1);
    z.hp-=n;z.hit=7;pop={n:25,v:n,x:z.x,c};
@@ -114,7 +114,7 @@ function draw(){
  // foreground debris streaks emphasize movement
  x.fillStyle='#d08a43';
  for(let i=0;i<9;i++){let xx=((i*41-scroll*1.8)%260+260)%260;x.fillRect(xx,198+(i%3)*6,14,2)}
- // Render visible ground loot before the survivor reaches it.\n for(const d of loot){x.font='13px sans-serif';x.fillText(d.kind==='gun'?'🔫':d.kind==='ammo'?'📦':'🩹',d.x,181)}\n for(const d of loot){x.font='13px sans-serif';x.fillText(d.kind==='gun'?'🔫':d.kind==='ammo'?'📦':'🩹',d.x,181)}\n // Survivor runs continuously to the right, facing right.
+ // Render visible ground loot before the survivor reaches it.\n for(const d of loot){x.font='13px sans-serif';x.fillText(d.kind==='ammo'?'📦':'🩹',d.x,181)}\n for(const d of loot){x.font='13px sans-serif';x.fillText(d.kind==='gun'?'🔫':d.kind==='ammo'?'📦':'🩹',d.x,181)}\n // Survivor runs continuously to the right, facing right.
  if(over)pic('down',34,62);
  else if(z&&z.x<218&&shot>0)pic('shoot',35,62);
  else pic(['w0','w2','w3','w2'][(t/5|0)%4],35,62);
@@ -136,17 +136,17 @@ function draw(){
  }
  if(pop){x.font='bold 12px sans-serif';x.fillStyle=pop.c?'#ffcf59':'#fff';x.fillText('-'+pop.v,pop.x,100+pop.n)}
 }
-function hud(){$('hud').innerHTML=`<b>OFFCODE · SURVIVOR</b> <span style="float:right;color:#e9b64c">STAGE ${stage()+1}</span><br>${STAGE[stage()]} · <b>Lv.${p.lv}/${p.cap}</b><div class=bar><i style="width:${Math.max(0,p.hp/maxHp()*100)}%"></i></div>❤️ ${Math.ceil(p.hp)}/${maxHp()}　✦ EXP ${p.xp}/${need()}<br>⚙ Scrap ${p.scrap}　💉 ${p.med||0}　🔫 ${GUN[p.gun.g][0]} · กระสุน ${p.ammo[GUN[p.gun.g][4]]||0}`}
+function hud(){$('hud').innerHTML=`<b>OFFCODE · SURVIVOR</b> <span style="float:right;color:#e9b64c">STAGE ${stage()+1}</span><br>${STAGE[stage()]} · <b>Lv.${p.lv}/${p.cap}</b><div class=bar><i style="width:${Math.max(0,p.hp/maxHp()*100)}%"></i></div>❤️ ${Math.ceil(p.hp)}/${maxHp()}　✦ EXP ${p.xp}/${need()}<br>⚙ Scrap ${p.scrap}　💉 ${p.med||0}　🔫 ${GUN[p.gun.g][0]} · ${p.mag[GUN[p.gun.g][4]]||0}/${p.ammo[GUN[p.gun.g][4]]||0}`}
 const btn=(a,label,off)=>`<button data-a="${a}" ${off?'disabled':''}>${label}</button>`;
 const row=(g,extra)=>`<div class=row style="border-color:${RAR[g.r][1]}"><img alt="" src="${IMG['g'+g.g].src}"><span>${GUN[g.g][0]} ${RAR[g.r][0]}<br>ดาเมจ ${dmg(g)} · ใช้ ${GUN[g.g][3]} ช่อง</span>${extra}</div>`;
 let sig='';
 function ui(){
  const boss=p.lv>=p.cap&&!z&&!over;
- const sigNow=[tab,p.med,p.pts,p.scrap,p.lv,p.hp,p.gun.g,p.gun.r,p.slots,p.bag.length,z?z.hp:0].join();
+ const sigNow=[tab,p.med,p.pts,p.scrap,p.lv,p.hp,p.gun.g,p.gun.r,p.slots,p.bag.length,z?z.hp:0,JSON.stringify(p.mag),JSON.stringify(p.ammo)].join();
  if(sigNow===sig)return;sig=sigNow;
  const head=(a,b)=>`<h2>${a} <small>${b||''}</small></h2>`;
  const tiles=(arr)=>`<div class="itemgrid">${arr.map(v=>`<div class="itemtile"><b>${v[0]}</b>${v[1]}<div class="muted">${v[2]||''}</div></div>`).join('')}</div>`;
- $('panel').innerHTML=tab===0?`${head('ภาคสนาม / COMBAT',`STAGE ${stage()+1} · ${STAGE[stage()]}`)}<div class="statgrid"><div class="stat">❤️ HP<b>${Math.ceil(p.hp)} / ${maxHp()}</b></div><div class="stat">✦ EXP<b>${p.xp} / ${need()}</b></div><div class="stat">⚙ Scrap<b>${p.scrap}</b></div><div class="stat">💉 ยาฟื้นฟู<b>${p.med}</b></div></div><div class="g">${btn('heal','✚ ใช้ชุดปฐมพยาบาล',!p.med||p.hp>=maxHp()||over)}${btn('boss','☠ ท้าทายบอส',!boss)}</div><p class="muted">ระบบต่อสู้อัตโนมัติ · กำจัดศัตรูเพื่อรับ EXP, Scrap และอุปกรณ์</p>`
+ $('panel').innerHTML=tab===0?`${head('ภาคสนาม / COMBAT',`STAGE ${stage()+1} · ${STAGE[stage()]}`)}<div class="statgrid"><div class="stat">❤️ HP<b>${Math.ceil(p.hp)} / ${maxHp()}</b></div><div class="stat">✦ EXP<b>${p.xp} / ${need()}</b></div><div class="stat">⚙ Scrap<b>${p.scrap}</b></div><div class="stat">💉 ยาฟื้นฟู<b>${p.med}</b></div></div><div class="g">${btn('heal','✚ ใช้ชุดปฐมพยาบาล',!p.med||p.hp>=maxHp()||over)}${btn('reload','↻ รีโหลด',((p.mag[GUN[p.gun.g][4]]||0)>=MAG[GUN[p.gun.g][4]])||(p.ammo[GUN[p.gun.g][4]]||0)<=0)}${btn('boss','☠ ท้าทายบอส',!boss)}</div><p class="muted">ระบบต่อสู้อัตโนมัติ · กำจัดศัตรูเพื่อรับ EXP, Scrap และอุปกรณ์</p>`
  :tab===1?`${head('กระเป๋า / INVENTORY',`ใช้พื้นที่ ${used()}/${p.slots} ช่อง`)}<div class="statgrid"><div class="stat">พื้นที่กระเป๋า<b>${p.slots} ช่อง</b></div><div class="stat">อุปกรณ์ในกระเป๋า<b>${p.bag.length} ชิ้น</b></div></div>${row(p.gun,'<b>กำลังใช้งาน</b>')}${p.bag.length?p.bag.map((g,i)=>row(g,btn('eq:'+i,'สวมใส่')+btn('sc:'+i,'ย่อย'))).join(''):'<p class="muted">ยังไม่มีอุปกรณ์ในกระเป๋า ออกล่าซอมบี้เพื่อหาไอเท็ม</p>'}${tiles([['🧰','Scrap',p.scrap],['💉','Medkit',p.med],['🎒','ช่องว่าง',p.slots-used()]])}`
  :tab===2?`${head('คลังอาวุธ / WEAPON CATALOG','เลือกอาวุธที่พบเพื่อสวมใส่')}<div class="row"><span><b>${GUN[p.gun.g][0]} · ${RAR[p.gun.r][0]}</b><br>ดาเมจ ${dmg(p.gun)} · ความเร็ว ${GUN[p.gun.g][2]} · ใช้พื้นที่ ${GUN[p.gun.g][3]}</span><b>EQUIPPED</b></div>${p.bag.length?p.bag.map((g,i)=>row(g,btn('eq:'+i,'เปลี่ยนมาใช้'))).join(''):'<p class="muted">อาวุธใหม่จะได้รับจากการดรอปของศัตรูและบอส</p>'}<div class="sectionline"></div>${tiles([['🔫','ปืนพก','ระยะใกล้'],['▰','SMG','ยิงเร็ว'],['💥','Shotgun','ดาเมจสูง'],['🎯','Rifle','สมดุล'],['✦','Sniper','ระยะไกล'],['⚙','LMG','กระสุนมาก']])}`
  :tab===3?`${head('อุปกรณ์ / EQUIPMENT','จัดการชุดป้องกันและค่าสถานะ')}<div class="statgrid"><div class="stat">❤️ พลังชีวิตสูงสุด<b>${maxHp()}</b></div><div class="stat">🛡 เกราะ<b>0</b></div><div class="stat">⚔ พลังโจมตี<b>${dmg(p.gun)}</b></div><div class="stat">🎒 ความจุกระเป๋า<b>${p.slots}</b></div></div>${tiles([['🪖','หมวก','ยังไม่สวมใส่'],['🦺','เสื้อเกราะ','ยังไม่สวมใส่'],['🧤','ถุงมือ','ยังไม่สวมใส่'],['🥾','รองเท้า','ยังไม่สวมใส่'],['🎒','กระเป๋า','ระดับเริ่มต้น'],['🔫','อาวุธหลัก',GUN[p.gun.g][0]]])}<p class="muted">ช่องอุปกรณ์ป้องกันจะแสดงเมื่อได้รับชุดเกราะจากระบบดรอป</p>`
@@ -156,7 +156,7 @@ function ui(){
 }
 document.querySelector('nav').onclick=e=>{const v=e.target.dataset.t;if(v!=null){tab=+v;ui()}};
 $('panel').onclick=e=>{const b=e.target.closest('button');if(!b)return;const[a,i]=b.dataset.a.split(':');
- if(a=='heal'&&p.med>0&&p.hp<maxHp()){p.med--;p.hp=Math.min(maxHp(),p.hp+60)}
+ if(a=='heal'&&p.med>0&&p.hp<maxHp()){p.med--;p.hp=Math.min(maxHp(),p.hp+60)}\n if(a=='reload'){const k=GUN[p.gun.g][4],n=Math.min(MAG[k]-(p.mag[k]||0),p.ammo[k]||0);p.mag[k]=(p.mag[k]||0)+n;p.ammo[k]-=n;cd=20;say(n?'รีโหลดสำเร็จ':'ไม่มีกระสุนสำรอง')}
  if(a=='boss'){spawn(true);say('บอสปรากฏตัว!')}
  if(a=='eq'){const n=p.bag[i];if(used()-GUN[n.g][3]+GUN[p.gun.g][3]>p.slots)return say('กระเป๋าไม่พอเก็บปืนเดิม');p.bag[i]=p.gun;p.gun=n}
  if(a=='sc'){p.scrap+=5*(p.bag[i].r+1);p.bag.splice(i,1)}
