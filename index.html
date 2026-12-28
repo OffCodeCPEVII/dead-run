@@ -48,12 +48,12 @@ const $=i=>document.getElementById(i),x=$('c').getContext('2d'),KEY='deadrun2';x
 const IMG={},ASSET_FILES={"idle":"assets/idle.png.b64","w0":"assets/w0.png.b64","w2":"assets/w2.png.b64","w3":"assets/w3.png.b64","shoot":"assets/shoot.png.b64","down":"assets/down.png.b64","common":"assets/common.png.b64","fast":"assets/fast.png.b64","heavy":"assets/heavy.png.b64","armor":"assets/armor.png.b64","b1":"assets/b1.png.b64","b2":"assets/b2.png.b64","b3":"assets/b3.png.b64","b4":"assets/b4.png.b64","bg0":"assets/bg0.jpg.b64","bg1":"assets/bg1.jpg.b64","bg2":"assets/bg2.jpg.b64","bg3":"assets/bg3.jpg.b64","bg4":"assets/bg4.jpg.b64","bg5":"assets/bg5.jpg.b64","bg6":"assets/bg6.jpg.b64","bg7":"assets/bg7.jpg.b64","bg8":"assets/bg8.jpg.b64","bg9":"assets/bg9.jpg.b64","g0":"assets/g0.jpg.b64","g1":"assets/g1.jpg.b64","g2":"assets/g2.jpg.b64","g3":"assets/g3.jpg.b64"};
 for(const[k,path]of Object.entries(ASSET_FILES)){const im=new Image();IMG[k]=im;fetch(path).then(r=>{if(!r.ok)throw Error('Asset '+path);return r.text()}).then(b64=>{im.src='data:image/'+(path.endsWith('.jpg.b64')?'jpeg':'png')+';base64,'+b64.trim()}).catch(()=>console.warn('Failed to load',path));}
 const STAGE=['เมืองร้าง','สถานีรถไฟใต้ดิน','โรงงาน','โรงพยาบาลกักกัน','ห้างสรรพสินค้า','ท่าเรือ','ฐานบนภูเขา','ห้องแล็บ','ฐานใต้ดิน','แกนกลาง'];
-const GUN=[['ปืนพก',1,34,1],['ปืนกลมือ',.6,16,2],['ลูกซอง',2.2,60,3],['ไรเฟิล',1.1,24,3]],RAR=[['ทั่วไป','#999',1],['ไม่ธรรมดา','#3b4',1.25],['หายาก','#38f',1.6],['เอปิก','#a4e',2]];
-const fresh=()=>({lv:1,xp:0,hp:100,pts:0,atk:0,vit:0,med:3,scrap:0,cap:10,slots:12,gun:{g:0,r:0},bag:[]});
-let p=fresh();try{p={...p,...JSON.parse(localStorage.getItem(KEY))}}catch(e){}
+const GUN=[['ปืนพก',1,34,1,'pistol'],['ปืนกลมือ',.6,16,2,'smg'],['ลูกซอง',2.2,60,3,'shotgun'],['ไรเฟิล',1.1,24,3,'rifle']],RAR=[['ทั่วไป','#999',1],['ไม่ธรรมดา','#3b4',1.25],['หายาก','#38f',1.6],['เอปิก','#a4e',2]];
+const fresh=()=>({lv:1,xp:0,hp:100,pts:0,atk:0,vit:0,med:0,meds:{bandage:1,firstaid:0,trauma:0},ammo:{pistol:30,smg:0,shotgun:0,rifle:0},scrap:0,cap:10,slots:12,gun:{g:0,r:0},bag:[],loot:[]});
+let p=fresh();try{const old=JSON.parse(localStorage.getItem(KEY));if(old)p={...p,...old,meds:{...p.meds,...old.meds},ammo:{...p.ammo,...old.ammo}}}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(p))}catch(e){}};
 const maxHp=()=>100+p.lv*8+p.vit*20,dmg=g=>Math.round((9+p.lv+p.atk*3)*GUN[g.g][1]*RAR[g.r][2]),need=()=>p.lv*30,used=()=>p.bag.reduce((a,i)=>a+GUN[i.g][3],0),stage=()=>Math.min(9,p.cap/10-1);
-let z=null,t=0,cd=0,walk=80,scroll=0,shot=0,over=0,tab=0,pop=null;
+let z=null,t=0,cd=0,walk=80,scroll=0,shot=0,over=0,tab=0,pop=null,loot=[];
 const say=m=>$('log').textContent=m;
 function spawn(boss){
  const k=1+p.lv*.12+stage()*.3;
@@ -62,14 +62,14 @@ function spawn(boss){
  const hp=(boss?340:{common:42,fast:26,heavy:78,armor:66}[kind])*k;
  z={boss,kind,x:270,hp,max:hp,atk:(boss?13:5)*k,sp:boss?.34:kind==='fast'?1.05:kind==='heavy'?.48:.68,cd:0,hit:0,attack:0};
 }
-function die(){const b=z.boss;z=null;walk=80;p.xp+=b?150:14+p.lv;p.scrap+=b?40:3;
+function die(){const b=z.boss,dx=z.x;z=null;walk=80;p.xp+=b?150:14+p.lv;p.scrap+=b?40:3;loot.push({kind:'gun',g:Math.random()*4|0,r:Math.random()<.12?2:Math.random()<.35?1:0,x:dx});if(Math.random()<.3)loot.push({kind:'ammo',a:GUN[p.gun.g][4],q:{pistol:30,smg:45,shotgun:20,rifle:30}[GUN[p.gun.g][4]],x:dx+8});if(Math.random()<.12)loot.push({kind:'heal',h:Math.random()<.75?'bandage':'firstaid',x:dx+16});
  if(b){p.cap+=10;p.med+=3;say('ชนะบอส! ด่านต่อไป: '+STAGE[stage()])}
  if(b||Math.random()<.18){const q=Math.random(),g={g:Math.random()*4|0,r:q<.6?0:q<.85?1:q<.96?2:3};
   if(used()+GUN[g.g][3]<=p.slots){p.bag.push(g);say('ได้ '+GUN[g.g][0]+' ('+RAR[g.r][0]+')')}else{p.scrap+=5*(g.r+1);say('กระเป๋าเต็ม ย่อยปืนเป็น Scrap แล้ว')}}
  while(p.lv<p.cap&&p.xp>=need()){p.xp-=need();p.lv++;p.pts++;p.hp=maxHp()}
  if(p.lv>=p.cap)p.xp=Math.min(p.xp,need());save();ui()}
 function step(){
- t++;shot--;if(pop&&--pop.n<0)pop=null;
+ t++;shot--;if(pop&&--pop.n<0)pop=null;for(const d of loot)d.x-=1.35;for(let i=loot.length-1;i>=0;i--)if(loot[i].x<78){const d=loot[i];if(d.kind==='ammo'){p.ammo[d.a]=Math.min((p.ammo[d.a]||0)+d.q,({pistol:180,smg:270,shotgun:120,rifle:180}[d.a]));say('เก็บกระสุน '+d.q+' นัด')}else if(d.kind==='heal'){p.meds[d.h]=(p.meds[d.h]||0)+1;say('เก็บ '+(d.h==='bandage'?'ผ้าพันแผล':'ชุดปฐมพยาบาล'))}else{p.bag.push({g:d.g,r:d.r});say('เก็บ '+GUN[d.g][0])}loot.splice(i,1);save()}
  // The survivor keeps advancing to the right; the world scrolls left continuously.
  if(!over)scroll+=1.35;
  if(over){if(--over===0){p.hp=maxHp();walk=65}return}
@@ -82,7 +82,8 @@ function step(){
   else z.attack=Math.max(0,z.attack-1);
   // Auto-fire only when a target enters the weapon's engagement range.
   if(z.x<218&&--cd<=0){
-   cd=GUN[p.gun.g][2];shot=9;
+   const ak=GUN[p.gun.g][4];if((p.ammo[ak]||0)>0){p.ammo[ak]--;cd=GUN[p.gun.g][2];shot=9;}else{cd=28;shot=0;say('กระสุนหมด ใช้มีดต่อสู้');}
+   
    const c=Math.random()<.15,n=dmg(p.gun)*(c?2:1);
    z.hp-=n;z.hit=7;pop={n:25,v:n,x:z.x,c};
    z.x+=z.boss?2.2:4.5; // hit reaction: knock the enemy backward
@@ -111,7 +112,7 @@ function draw(){
  // foreground debris streaks emphasize movement
  x.fillStyle='#d08a43';
  for(let i=0;i<9;i++){let xx=((i*41-scroll*1.8)%260+260)%260;x.fillRect(xx,198+(i%3)*6,14,2)}
- // Survivor runs continuously to the right, facing right.
+ // Render visible ground loot before the survivor reaches it.\n for(const d of loot){x.font='13px sans-serif';x.fillText(d.kind==='gun'?'🔫':d.kind==='ammo'?'📦':'🩹',d.x,181)}\n // Survivor runs continuously to the right, facing right.
  if(over)pic('down',34,62);
  else if(z&&z.x<218&&shot>0)pic('shoot',35,62);
  else pic(['w0','w2','w3','w2'][(t/5|0)%4],35,62);
@@ -133,7 +134,7 @@ function draw(){
  }
  if(pop){x.font='bold 12px sans-serif';x.fillStyle=pop.c?'#ffcf59':'#fff';x.fillText('-'+pop.v,pop.x,100+pop.n)}
 }
-function hud(){$('hud').innerHTML=`<b>OFFCODE · SURVIVOR</b> <span style="float:right;color:#e9b64c">STAGE ${stage()+1}</span><br>${STAGE[stage()]} · <b>Lv.${p.lv}/${p.cap}</b><div class=bar><i style="width:${Math.max(0,p.hp/maxHp()*100)}%"></i></div>❤️ ${Math.ceil(p.hp)}/${maxHp()}　✦ EXP ${p.xp}/${need()}<br>⚙ Scrap ${p.scrap}　💉 ${p.med}　🔫 ${GUN[p.gun.g][0]}`}
+function hud(){$('hud').innerHTML=`<b>OFFCODE · SURVIVOR</b> <span style="float:right;color:#e9b64c">STAGE ${stage()+1}</span><br>${STAGE[stage()]} · <b>Lv.${p.lv}/${p.cap}</b><div class=bar><i style="width:${Math.max(0,p.hp/maxHp()*100)}%"></i></div>❤️ ${Math.ceil(p.hp)}/${maxHp()}　✦ EXP ${p.xp}/${need()}<br>⚙ Scrap ${p.scrap}　💉 ${p.med}　🔫 ${GUN[p.gun.g][0]} · กระสุน ${p.ammo[GUN[p.gun.g][4]]||0}`}
 const btn=(a,label,off)=>`<button data-a="${a}" ${off?'disabled':''}>${label}</button>`;
 const row=(g,extra)=>`<div class=row style="border-color:${RAR[g.r][1]}"><img alt="" src="${IMG['g'+g.g].src}"><span>${GUN[g.g][0]} ${RAR[g.r][0]}<br>ดาเมจ ${dmg(g)} · ใช้ ${GUN[g.g][3]} ช่อง</span>${extra}</div>`;
 let sig='';
