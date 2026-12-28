@@ -63,6 +63,26 @@ function spawn(boss){
  const hp=(boss?340:{common:42,fast:26,heavy:78,armor:66}[kind])*k;
  z={boss,kind,x:270,hp,max:hp,atk:(boss?13:5)*k,sp:boss?.34:kind==='fast'?1.05:kind==='heavy'?.48:.68,cd:0,hit:0,attack:0};
 }
+function autoSelectAmmoGun(){
+ const current=GUN[p.gun.g][4];
+ if((p.ammo[current]||0)>0){
+  const n=Math.min(MAG[current]-(p.mag[current]||0),p.ammo[current]);
+  if(n>0){p.mag[current]=(p.mag[current]||0)+n;p.ammo[current]-=n;cd=22;say('รีโหลด '+GUN[p.gun.g][0]+' อัตโนมัติ');save();return true;}
+ }
+ const idx=p.bag.findIndex(g=>{
+  const k=GUN[g.g][4];
+  return (p.mag[k]||0)>0||(p.ammo[k]||0)>0;
+ });
+ if(idx<0)return false;
+ const next=p.bag[idx],old=p.gun;
+ p.bag[idx]=old;p.gun=next;
+ const k=GUN[next.g][4];
+ if(!(p.mag[k]||0)){
+  const n=Math.min(MAG[k],p.ammo[k]||0);
+  p.mag[k]=n;p.ammo[k]-=n;
+ }
+ cd=24;shot=0;say('กระสุนหมด · เปลี่ยนไปใช้'+GUN[next.g][0]);save();sig='';ui();return true;
+}
 function die(){const b=z.boss,dx=z.x;z=null;walk=80;p.xp+=b?150:14+p.lv;p.scrap+=b?40:3;
  // Zombies drop ammunition boxes and medical supplies only; never firearms.
  if(Math.random()<(b?.95:.42)){const a=['pistol','smg','shotgun','rifle'][Math.random()*4|0];loot.push({kind:'ammo',a,q:BOX[a],x:dx});}
@@ -100,11 +120,11 @@ function step(){
     const c=Math.random()<.15,n=dmg(p.gun)*(c?2:1);
     z.hp-=n;z.hit=7;pop={n:25,v:n,x:z.x,c};z.x+=z.boss?2.2:4.5;
     if(z.hp<=0)die();
-   }else{
-    // Empty magazine: firearm cannot fire; automatically use the knife.
+   }else if(!autoSelectAmmoGun()){
+    // No compatible ammunition in any owned firearm: fall back to the knife.
     cd=38;shot=0;const knife=Math.max(3,Math.round(7+p.lv*.8));
     z.hp-=knife;z.hit=6;pop={n:22,v:knife,x:z.x,c:false};z.x+=z.boss?1:2.5;
-    say((p.ammo[ak]||0)>0?'กระสุนหมด ใช้มีดชั่วคราว · กดรีโหลด':'กระสุนหมด ใช้มีดต่อสู้');
+    say('กระสุนทุกชนิดหมดแล้ว · ใช้มีดต่อสู้');
     if(z.hp<=0)die();
    }
   }
@@ -169,7 +189,7 @@ function ui(){
  const head=(a,b)=>`<h2>${a} <small>${b||''}</small></h2>`;
  const tiles=(arr)=>`<div class="itemgrid">${arr.map(v=>`<div class="itemtile"><b>${v[0]}</b>${v[1]}<div class="muted">${v[2]||''}</div></div>`).join('')}</div>`;
  $('panel').innerHTML=tab===0?`${head('ภาคสนาม / COMBAT',`STAGE ${stage()+1} · ${STAGE[stage()]}`)}<div class="statgrid"><div class="stat">❤️ HP<b>${Math.ceil(p.hp)} / ${maxHp()}</b></div><div class="stat">✦ EXP<b>${p.xp} / ${need()}</b></div><div class="stat">⚙ Scrap<b>${p.scrap}</b></div><div class="stat">💉 ยาฟื้นฟู<b>${p.med}</b></div></div><div class="g">${btn('heal','✚ ใช้ชุดปฐมพยาบาล',!p.med||p.hp>=maxHp()||over)}${btn('reload','↻ รีโหลด',((p.mag[GUN[p.gun.g][4]]||0)>=MAG[GUN[p.gun.g][4]])||(p.ammo[GUN[p.gun.g][4]]||0)<=0)}${btn('boss','☠ ท้าทายบอส',!boss)}</div><p class="muted">ระบบต่อสู้อัตโนมัติ · กำจัดศัตรูเพื่อรับ EXP, Scrap และอุปกรณ์</p>`
- :tab===1?`${head('กระเป๋า / INVENTORY',`ใช้พื้นที่ ${used()}/${p.slots} ช่อง`)}<div class="statgrid"><div class="stat">พื้นที่กระเป๋า<b>${p.slots} ช่อง</b></div><div class="stat">กระสุนสำรอง<b>${Object.values(p.ammo).reduce((a,v)=>a+v,0)} นัด</b></div></div><div class="itemgrid">${[['🔫','ปืนพก',p.ammo.pistol],['📦','SMG',p.ammo.smg],['🟥','ลูกซอง',p.ammo.shotgun],['🟩','ไรเฟิล',p.ammo.rifle]].filter(v=>v[2]>0).map(v=>`<div class="itemtile"><b>${v[0]} ${v[1]}</b>${v[2]} นัด</div>`).join('')||'<p class="muted">ไม่มีกระสุนสำรอง</p>'}</div>${row(p.gun,'<b>กำลังใช้งาน</b>')${p.bag.length?p.bag.map((g,i)=>row(g,btn('eq:'+i,'สวมใส่')+btn('sc:'+i,'ย่อย'))).join(''):'<p class="muted">ยังไม่มีอุปกรณ์ในกระเป๋า ออกล่าซอมบี้เพื่อหาไอเท็ม</p>'}${tiles([['🧰','Scrap',p.scrap],['💉','Medkit',p.med],['🎒','ช่องว่าง',p.slots-used()]])}`
+ :tab===1?`${head('กระเป๋า / INVENTORY',`ใช้พื้นที่ ${used()}/${p.slots} ช่อง`)}<div class="statgrid"><div class="stat">พื้นที่กระเป๋า<b>${p.slots} ช่อง</b></div><div class="stat">กระสุนสำรอง<b>${Object.values(p.ammo).reduce((a,v)=>a+v,0)} นัด</b></div></div><div class="itemgrid">${[['🔫','ปืนพก',p.ammo.pistol],['📦','SMG',p.ammo.smg],['🟥','ลูกซอง',p.ammo.shotgun],['🟩','ไรเฟิล',p.ammo.rifle]].filter(v=>v[2]>0).map(v=>`<div class="itemtile"><b>${v[0]} ${v[1]}</b>${v[2]} นัด</div>`).join('')||'<p class="muted">ไม่มีกระสุนสำรอง</p>'}</div>${row(p.gun,'<b>กำลังใช้งาน</b>')}${p.bag.length?p.bag.map((g,i)=>row(g,btn('eq:'+i,'สวมใส่')+btn('sc:'+i,'ย่อย'))).join(''):'<p class="muted">ยังไม่มีอุปกรณ์ในกระเป๋า ออกล่าซอมบี้เพื่อหาไอเท็ม</p>'}${tiles([['🧰','Scrap',p.scrap],['💉','Medkit',p.med],['🎒','ช่องว่าง',p.slots-used()]])}`
  :tab===2?`${head('คลังอาวุธ / WEAPON CATALOG','เลือกอาวุธที่พบเพื่อสวมใส่')}<div class="row"><span><b>${GUN[p.gun.g][0]} · ${RAR[p.gun.r][0]}</b><br>ดาเมจ ${dmg(p.gun)} · ความเร็ว ${GUN[p.gun.g][2]} · ใช้พื้นที่ ${GUN[p.gun.g][3]}</span><b>EQUIPPED</b></div>${p.bag.length?p.bag.map((g,i)=>row(g,btn('eq:'+i,'เปลี่ยนมาใช้'))).join(''):'<p class="muted">อาวุธใหม่จะได้รับจากการดรอปของศัตรูและบอส</p>'}<div class="sectionline"></div>${tiles([['🔫','ปืนพก','ระยะใกล้'],['▰','SMG','ยิงเร็ว'],['💥','Shotgun','ดาเมจสูง'],['🎯','Rifle','สมดุล'],['✦','Sniper','ระยะไกล'],['⚙','LMG','กระสุนมาก']])}`
  :tab===3?`${head('อุปกรณ์ / EQUIPMENT','จัดการชุดป้องกันและค่าสถานะ')}<div class="statgrid"><div class="stat">❤️ พลังชีวิตสูงสุด<b>${maxHp()}</b></div><div class="stat">🛡 เกราะ<b>0</b></div><div class="stat">⚔ พลังโจมตี<b>${dmg(p.gun)}</b></div><div class="stat">🎒 ความจุกระเป๋า<b>${p.slots}</b></div></div>${tiles([['🪖','หมวก','ยังไม่สวมใส่'],['🦺','เสื้อเกราะ','ยังไม่สวมใส่'],['🧤','ถุงมือ','ยังไม่สวมใส่'],['🥾','รองเท้า','ยังไม่สวมใส่'],['🎒','กระเป๋า','ระดับเริ่มต้น'],['🔫','อาวุธหลัก',GUN[p.gun.g][0]]])}<p class="muted">ช่องอุปกรณ์ป้องกันจะแสดงเมื่อได้รับชุดเกราะจากระบบดรอป</p>`
  :tab===4?`${head('พ่อค้า / MERCHANT',`ยอด Scrap ${p.scrap}`)}<div class="row"><span>💉 <b>ชุดปฐมพยาบาล</b><br><small>ฟื้นฟู HP 60 หน่วย</small></span>${btn('buy','ซื้อ 20 Scrap',p.scrap<20)}</div><div class="row"><span>🎒 <b>ขยายกระเป๋า +3 ช่อง</b><br><small>เพิ่มความจุสูงสุด 24 ช่อง</small></span>${btn('slot','ซื้อ 100 Scrap',p.scrap<100||p.slots>=24)}</div><div class="row"><span>⚙ <b>วัสดุ Scrap</b><br><small>ใช้แลกเปลี่ยนและพัฒนาอุปกรณ์</small></span><b>${p.scrap}</b></div>`
