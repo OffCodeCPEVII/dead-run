@@ -50,10 +50,10 @@ for(const[k,path]of Object.entries(ASSET_FILES)){const im=new Image();IMG[k]=im;
 const STAGE=['เมืองร้าง','สถานีรถไฟใต้ดิน','โรงงาน','โรงพยาบาลกักกัน','ห้างสรรพสินค้า','ท่าเรือ','ฐานบนภูเขา','ห้องแล็บ','ฐานใต้ดิน','แกนกลาง'];
 const GUN=[['ปืนพก',1,34,1,'pistol'],['ปืนกลมือ',.6,16,2,'smg'],['ลูกซอง',2.2,60,3,'shotgun'],['ไรเฟิล',1.1,24,3,'rifle']],RAR=[['ทั่วไป','#999',1],['ไม่ธรรมดา','#3b4',1.25],['หายาก','#38f',1.6],['เอปิก','#a4e',2]];
 const MAG={pistol:12,smg:30,shotgun:6,rifle:20},BOX={pistol:30,smg:60,shotgun:20,rifle:40},RESERVE={pistol:180,smg:270,shotgun:120,rifle:240};
-const fresh=()=>({lv:1,xp:0,hp:100,pts:0,atk:0,vit:0,med:0,meds:{bandage:1,firstaid:0,trauma:0},ammo:{pistol:60,smg:0,shotgun:0,rifle:0},mag:{pistol:12,smg:0,shotgun:0,rifle:0},scrap:0,cap:10,slots:12,gun:{g:0,r:0},bag:[],loot:[]});
-let p=fresh();try{const old=JSON.parse(localStorage.getItem(KEY));if(old)p={...p,...old,meds:{...p.meds,...old.meds},ammo:{...p.ammo,...old.ammo},mag:{...p.mag,...old.mag}}}catch(e){}
+const fresh=()=>({lv:1,xp:0,hp:100,pts:0,atk:0,vit:0,med:0,meds:{bandage:1,firstaid:0,trauma:0},gear:{vest:null,helmet:null,boots:null,gloves:null},gearBag:[],boxes:[],ammo:{pistol:60,smg:0,shotgun:0,rifle:0},mag:{pistol:12,smg:0,shotgun:0,rifle:0},scrap:0,cap:10,slots:12,gun:{g:0,r:0},bag:[],loot:[]});
+let p=fresh();try{const old=JSON.parse(localStorage.getItem(KEY));if(old)p={...p,...old,meds:{...p.meds,...old.meds},gear:{...p.gear,...old.gear},gearBag:old.gearBag||[],boxes:old.boxes||[],ammo:{...p.ammo,...old.ammo},mag:{...p.mag,...old.mag}}}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(p))}catch(e){}};
-const maxHp=()=>100+p.lv*8+p.vit*20,dmg=g=>Math.round((9+p.lv+p.atk*3)*GUN[g.g][1]*RAR[g.r][2]),need=()=>p.lv*30,used=()=>p.bag.reduce((a,i)=>a+GUN[i.g][3],0),stage=()=>Math.min(9,p.cap/10-1);
+const maxHp=()=>100+p.lv*8+p.vit*20,dmg=g=>Math.round((9+p.lv+p.atk*3)*GUN[g.g][1]*RAR[g.r][2]),need=()=>p.lv*30,used=()=>p.bag.reduce((a,i)=>a+GUN[i.g][3],0)+p.boxes.reduce(a=>a+2,0)+p.gearBag.reduce(a=>a+2,0),stage=()=>Math.min(9,p.cap/10-1);
 let z=null,t=0,cd=0,walk=80,scroll=0,shot=0,over=0,tab=0,pop=null,loot=[];
 const say=m=>$('log').textContent=m;
 function spawn(boss){
@@ -86,7 +86,7 @@ function autoSelectAmmoGun(){
 function die(){const b=z.boss,dx=z.x;z=null;walk=80;p.xp+=b?150:14+p.lv;p.scrap+=b?40:3;
  // Zombies drop ammunition boxes and medical supplies only; never firearms.
  if(Math.random()<(b?.95:.42)){const a=['pistol','smg','shotgun','rifle'][Math.random()*4|0];loot.push({kind:'ammo',a,q:BOX[a],x:dx});}
- if(Math.random()<(b?.55:.13)){const q=Math.random();loot.push({kind:'heal',h:q<.68?'bandage':q<.94?'firstaid':'trauma',x:dx+16});}
+ if(Math.random()<(b?.55:.13)){const q=Math.random();loot.push({kind:'heal',h:q<.68?'bandage':q<.94?'firstaid':'trauma',x:dx+16});}\n if(Math.random()<(b?.72:.16)){const types=['vest','helmet','boots','gloves'];const type=types[Math.random()*types.length|0];loot.push({kind:'gear',g:{type,rank:1+(Math.random()*3|0),def:2+(Math.random()*8|0)},x:dx+28});}
  if(b){p.cap+=10;p.med+=3;say('ชนะบอส! ด่านต่อไป: '+STAGE[stage()]);}
  while(p.lv<p.cap&&p.xp>=need()){p.xp-=need();p.lv++;p.pts++;p.hp=maxHp();}
  if(p.lv>=p.cap)p.xp=Math.min(p.xp,need());save();ui()}
@@ -97,11 +97,16 @@ function step(){
   const d=loot[i];d.x-=1.35;
   if(d.x<78){
    if(d.kind==='ammo'){
-    const k=d.a,room=RESERVE[k]-(p.ammo[k]||0),take=Math.min(room,d.q);
-    if(take>0){p.ammo[k]=(p.ammo[k]||0)+take;say('เก็บกล่องกระสุน '+k.toUpperCase()+' +'+take+' นัด');loot.splice(i,1);save();}
-    else {d.x=79;}
+    if(used()+2<=p.slots){
+     const k=d.a,room=RESERVE[k]-(p.ammo[k]||0),take=Math.min(room,d.q);
+     if(take>0){p.ammo[k]=(p.ammo[k]||0)+take;p.boxes.push({type:k,qty:take});say('เก็บกล่องกระสุน '+k.toUpperCase()+' +'+take+' นัด');loot.splice(i,1);save();}
+     else {say('กระสุนสำรองเต็ม · กล่องถูกทิ้งไว้');loot.splice(i,1);}
+    }else if(d.x<-20){loot.splice(i,1);say('กระเป๋าเต็ม · พลาดกล่องกระสุน');}
    }else if(d.kind==='heal'){
     p.meds[d.h]=(p.meds[d.h]||0)+1;say('เก็บ '+(d.h==='bandage'?'ผ้าพันแผล':d.h==='firstaid'?'ชุดปฐมพยาบาล':'ชุดห้ามเลือด'));loot.splice(i,1);save();
+   }else if(d.kind==='gear'){
+    if(used()+2<=p.slots){p.gearBag.push(d.g);say('เก็บอุปกรณ์สวมใส่: '+d.g.type);loot.splice(i,1);save();}
+    else if(d.x<-20){loot.splice(i,1);say('กระเป๋าเต็ม · พลาดอุปกรณ์สวมใส่');}
    }
   }
  }
@@ -153,7 +158,7 @@ function draw(){
  x.fillStyle='#d08a43';
  for(let i=0;i<9;i++){let xx=((i*41-scroll*1.8)%260+260)%260;x.fillRect(xx,198+(i%3)*6,14,2)}
  // Render visible ground loot before the survivor reaches it.
- for(const d of loot){x.font='bold 15px sans-serif';x.fillStyle=d.kind==='ammo'?'#ffd36b':'#ff7777';x.fillText(d.kind==='ammo'?'📦':'🩹',d.x,181);if(d.kind==='ammo'){x.font='9px sans-serif';x.fillText(d.a.toUpperCase(),d.x-3,190)}}
+ for(const d of loot){x.font='bold 15px sans-serif';x.fillStyle=d.kind==='ammo'?'#ffd36b':d.kind==='gear'?'#73c7ff':'#ff7777';x.fillText(d.kind==='ammo'?'📦':d.kind==='gear'?'🦺':'🩹',d.x,181);if(d.kind==='ammo'){x.font='9px sans-serif';x.fillText(d.a.toUpperCase(),d.x-3,190)}}
  // Survivor runs continuously to the right, facing right.
  if(over)pic('down',34,62);
  else if(z&&z.x<218&&shot>0)pic('shoot',35,62);
@@ -184,14 +189,14 @@ const row=(g,extra)=>`<div class=row style="border-color:${RAR[g.r][1]}"><img al
 let sig='';
 function ui(){
  const boss=p.lv>=p.cap&&!z&&!over;
- const sigNow=[tab,p.med,p.pts,p.scrap,p.lv,p.hp,p.gun.g,p.gun.r,p.slots,p.bag.length,z?z.hp:0,JSON.stringify(p.mag),JSON.stringify(p.ammo),JSON.stringify(p.meds)].join();
+ const sigNow=[tab,p.med,p.pts,p.scrap,p.lv,p.hp,p.gun.g,p.gun.r,p.slots,p.bag.length,p.boxes.length,p.gearBag.length,JSON.stringify(p.gear),z?z.hp:0,JSON.stringify(p.mag),JSON.stringify(p.ammo),JSON.stringify(p.meds)].join();
  if(sigNow===sig)return;sig=sigNow;
  const head=(a,b)=>`<h2>${a} <small>${b||''}</small></h2>`;
  const tiles=(arr)=>`<div class="itemgrid">${arr.map(v=>`<div class="itemtile"><b>${v[0]}</b>${v[1]}<div class="muted">${v[2]||''}</div></div>`).join('')}</div>`;
  $('panel').innerHTML=tab===0?`${head('ภาคสนาม / COMBAT',`STAGE ${stage()+1} · ${STAGE[stage()]}`)}<div class="statgrid"><div class="stat">❤️ HP<b>${Math.ceil(p.hp)} / ${maxHp()}</b></div><div class="stat">✦ EXP<b>${p.xp} / ${need()}</b></div><div class="stat">⚙ Scrap<b>${p.scrap}</b></div><div class="stat">💉 ยาฟื้นฟู<b>${p.med}</b></div></div><div class="g">${btn('heal','✚ ใช้ชุดปฐมพยาบาล',!p.med||p.hp>=maxHp()||over)}${btn('reload','↻ รีโหลด',((p.mag[GUN[p.gun.g][4]]||0)>=MAG[GUN[p.gun.g][4]])||(p.ammo[GUN[p.gun.g][4]]||0)<=0)}${btn('boss','☠ ท้าทายบอส',!boss)}</div><p class="muted">ระบบต่อสู้อัตโนมัติ · กำจัดศัตรูเพื่อรับ EXP, Scrap และอุปกรณ์</p>`
- :tab===1?`${head('กระเป๋า / INVENTORY',`ใช้พื้นที่ ${used()}/${p.slots} ช่อง`)}<div class="statgrid"><div class="stat">พื้นที่กระเป๋า<b>${p.slots} ช่อง</b></div><div class="stat">กระสุนสำรอง<b>${Object.values(p.ammo).reduce((a,v)=>a+v,0)} นัด</b></div></div><div class="itemgrid">${[['🔫','ปืนพก',p.ammo.pistol],['📦','SMG',p.ammo.smg],['🟥','ลูกซอง',p.ammo.shotgun],['🟩','ไรเฟิล',p.ammo.rifle]].filter(v=>v[2]>0).map(v=>`<div class="itemtile"><b>${v[0]} ${v[1]}</b>${v[2]} นัด</div>`).join('')||'<p class="muted">ไม่มีกระสุนสำรอง</p>'}</div>${row(p.gun,'<b>กำลังใช้งาน</b>')}${p.bag.length?p.bag.map((g,i)=>row(g,btn('eq:'+i,'สวมใส่')+btn('sc:'+i,'ย่อย'))).join(''):'<p class="muted">ยังไม่มีอุปกรณ์ในกระเป๋า ออกล่าซอมบี้เพื่อหาไอเท็ม</p>'}${tiles([['🧰','Scrap',p.scrap],['💉','Medkit',p.med],['🎒','ช่องว่าง',p.slots-used()]])}`
+ :tab===1?`${head('กระเป๋า / INVENTORY',`ใช้พื้นที่ ${used()}/${p.slots} ช่อง`)}<div class="statgrid"><div class="stat">พื้นที่กระเป๋า<b>${p.slots} ช่อง</b></div><div class="stat">กระสุนสำรอง<b>${p.boxes.length} กล่องกระสุน</b></div></div><div class="itemgrid">${[['🔫','ปืนพก',p.ammo.pistol],['📦','SMG',p.ammo.smg],['🟥','ลูกซอง',p.ammo.shotgun],['🟩','ไรเฟิล',p.ammo.rifle]].filter(v=>v[2]>0).map(v=>`<div class="itemtile"><b>${v[0]} ${v[1]}</b>${v[2]} นัด</div>`).join('')||'<p class="muted">ไม่มีกระสุนสำรอง</p>'}</div><div class="itemgrid">${p.boxes.map(b=>`<div class="itemtile"><b>📦</b>${b.type.toUpperCase()}<div class="muted">${b.qty} นัด · 2 ช่อง</div></div>`).join('')||'<p class="muted">ไม่มีกล่องกระสุน</p>'}</div>${row(p.gun,'<b>กำลังใช้งาน</b>')}${p.bag.length?p.bag.map((g,i)=>row(g,btn('eq:'+i,'สวมใส่')+btn('sc:'+i,'ย่อย'))).join(''):'<p class="muted">ยังไม่มีอุปกรณ์ในกระเป๋า ออกล่าซอมบี้เพื่อหาไอเท็ม</p>'}${tiles([['🧰','Scrap',p.scrap],['💉','Medkit',p.med],['🎒','ช่องว่าง',p.slots-used()]])}`
  :tab===2?`${head('คลังอาวุธ / WEAPON CATALOG','เลือกอาวุธที่พบเพื่อสวมใส่')}<div class="row"><span><b>${GUN[p.gun.g][0]} · ${RAR[p.gun.r][0]}</b><br>ดาเมจ ${dmg(p.gun)} · ความเร็ว ${GUN[p.gun.g][2]} · ใช้พื้นที่ ${GUN[p.gun.g][3]}</span><b>EQUIPPED</b></div>${p.bag.length?p.bag.map((g,i)=>row(g,btn('eq:'+i,'เปลี่ยนมาใช้'))).join(''):'<p class="muted">อาวุธใหม่จะได้รับจากการดรอปของศัตรูและบอส</p>'}<div class="sectionline"></div>${tiles([['🔫','ปืนพก','ระยะใกล้'],['▰','SMG','ยิงเร็ว'],['💥','Shotgun','ดาเมจสูง'],['🎯','Rifle','สมดุล'],['✦','Sniper','ระยะไกล'],['⚙','LMG','กระสุนมาก']])}`
- :tab===3?`${head('อุปกรณ์ / EQUIPMENT','จัดการชุดป้องกันและค่าสถานะ')}<div class="statgrid"><div class="stat">❤️ พลังชีวิตสูงสุด<b>${maxHp()}</b></div><div class="stat">🛡 เกราะ<b>0</b></div><div class="stat">⚔ พลังโจมตี<b>${dmg(p.gun)}</b></div><div class="stat">🎒 ความจุกระเป๋า<b>${p.slots}</b></div></div>${tiles([['🪖','หมวก','ยังไม่สวมใส่'],['🦺','เสื้อเกราะ','ยังไม่สวมใส่'],['🧤','ถุงมือ','ยังไม่สวมใส่'],['🥾','รองเท้า','ยังไม่สวมใส่'],['🎒','กระเป๋า','ระดับเริ่มต้น'],['🔫','อาวุธหลัก',GUN[p.gun.g][0]]])}<p class="muted">ช่องอุปกรณ์ป้องกันจะแสดงเมื่อได้รับชุดเกราะจากระบบดรอป</p>`
+ :tab===3?`${head('อุปกรณ์ / EQUIPMENT','จัดการชุดป้องกันและค่าสถานะ')}<div class="statgrid"><div class="stat">❤️ พลังชีวิตสูงสุด<b>${maxHp()}</b></div><div class="stat">🛡 เกราะ<b>0</b></div><div class="stat">⚔ พลังโจมตี<b>${dmg(p.gun)}</b></div><div class="stat">🎒 ความจุกระเป๋า<b>${p.slots}</b></div></div>${tiles([['🪖','หมวก',p.gear.helmet?`ป้องกัน ${p.gear.helmet.def}`:'ยังไม่สวม'],['🦺','เสื้อเกราะ',p.gear.vest?`ป้องกัน ${p.gear.vest.def}`:'ยังไม่สวม'],['🧤','ถุงมือ',p.gear.gloves?`ป้องกัน ${p.gear.gloves.def}`:'ยังไม่สวม'],['🥾','รองเท้า',p.gear.boots?`ป้องกัน ${p.gear.boots.def}`:'ยังไม่สวม'],['🎒','กระเป๋า','ระดับเริ่มต้น'],['🔫','อาวุธหลัก',GUN[p.gun.g][0]]])}${p.gearBag.map((g,i)=>`<div class="row"><span>🛡 ${g.type} · ระดับ ${g.rank}<br>ป้องกัน ${g.def} · ใช้ 2 ช่อง</span>${btn('wear:'+i,'สวมใส่')}</div>`).join('')}`
  :tab===4?`${head('พ่อค้า / MERCHANT',`ยอด Scrap ${p.scrap}`)}<div class="row"><span>💉 <b>ชุดปฐมพยาบาล</b><br><small>ฟื้นฟู HP 60 หน่วย</small></span>${btn('buy','ซื้อ 20 Scrap',p.scrap<20)}</div><div class="row"><span>🎒 <b>ขยายกระเป๋า +3 ช่อง</b><br><small>เพิ่มความจุสูงสุด 24 ช่อง</small></span>${btn('slot','ซื้อ 100 Scrap',p.scrap<100||p.slots>=24)}</div><div class="row"><span>⚙ <b>วัสดุ Scrap</b><br><small>ใช้แลกเปลี่ยนและพัฒนาอุปกรณ์</small></span><b>${p.scrap}</b></div>`
  :`${head('พัฒนาตัวละคร / UPGRADES',`แต้มอัปเกรด ${p.pts}`)}<div class="statgrid"><div class="stat">⚔ พลังโจมตี<b>+${p.atk*3}</b></div><div class="stat">❤️ โบนัส HP<b>+${p.vit*20}</b></div><div class="stat">✦ เลเวล<b>${p.lv} / ${p.cap}</b></div><div class="stat">EXP ถัดไป<b>${need()-p.xp}</b></div></div><div class="g">${btn('atk','⚔ เพิ่มพลังโจมตี',!p.pts)}${btn('vit','♥ เพิ่มพลังชีวิต',!p.pts)}</div><p class="muted">ทุก 10 เลเวลต้องเอาชนะบอสเพื่อปลดล็อก Level Cap ถ้ายังไม่พร้อมสามารถฟาร์มต่อได้</p>`;
  document.querySelectorAll('nav button').forEach(b=>b.className=+b.dataset.t===tab?'on':'');
@@ -201,7 +206,7 @@ $('panel').onclick=e=>{const b=e.target.closest('button');if(!b)return;const[a,i
  if(a=='heal'&&p.med>0&&p.hp<maxHp()){p.med--;p.hp=Math.min(maxHp(),p.hp+60)}
  if(a=='reload'){const k=GUN[p.gun.g][4],n=Math.min(MAG[k]-(p.mag[k]||0),p.ammo[k]||0);p.mag[k]=(p.mag[k]||0)+n;p.ammo[k]-=n;cd=20;say(n?'รีโหลดสำเร็จ':'ไม่มีกระสุนสำรอง · ใช้มีดต่อสู้')}
  if(a=='boss'){spawn(true);say('บอสปรากฏตัว!')}
- if(a=='eq'){const n=p.bag[i];if(used()-GUN[n.g][3]+GUN[p.gun.g][3]>p.slots)return say('กระเป๋าไม่พอเก็บปืนเดิม');p.bag[i]=p.gun;p.gun=n}
+ if(a=='wear'){const g=p.gearBag[i],slot=g.type,old=p.gear[slot];p.gear[slot]=g;if(old)p.gearBag[i]=old;else p.gearBag.splice(i,1)}\n if(a=='eq'){const n=p.bag[i];if(used()-GUN[n.g][3]+GUN[p.gun.g][3]>p.slots)return say('กระเป๋าไม่พอเก็บปืนเดิม');p.bag[i]=p.gun;p.gun=n}
  if(a=='sc'){p.scrap+=5*(p.bag[i].r+1);p.bag.splice(i,1)}
  if(a=='atk'||a=='vit'){p.pts--;p[a]++}
  if(a=='buy'&&p.scrap>=20){p.scrap-=20;p.med++}
