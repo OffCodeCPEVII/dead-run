@@ -49,7 +49,8 @@ const IMG={},ASSET_FILES={"idle":"assets/idle.png.b64","w0":"assets/w0.png.b64",
 for(const[k,path]of Object.entries(ASSET_FILES)){const im=new Image();IMG[k]=im;fetch(path).then(r=>{if(!r.ok)throw Error('Asset '+path);return r.text()}).then(b64=>{im.src='data:image/'+(path.endsWith('.jpg.b64')?'jpeg':'png')+';base64,'+b64.trim()}).catch(()=>console.warn('Failed to load',path));}
 const STAGE=['เมืองร้าง','สถานีรถไฟใต้ดิน','โรงงาน','โรงพยาบาลกักกัน','ห้างสรรพสินค้า','ท่าเรือ','ฐานบนภูเขา','ห้องแล็บ','ฐานใต้ดิน','แกนกลาง'];
 const GUN=[['ปืนพก',1,34,1,'pistol'],['ปืนกลมือ',.6,16,2,'smg'],['ลูกซอง',2.2,60,3,'shotgun'],['ไรเฟิล',1.1,24,3,'rifle']],RAR=[['ทั่วไป','#999',1],['ไม่ธรรมดา','#3b4',1.25],['หายาก','#38f',1.6],['เอปิก','#a4e',2]];
-const MAG={pistol:12,smg:30,shotgun:6,rifle:20},BOX={pistol:30,smg:60,shotgun:20,rifle:40},RESERVE={pistol:180,smg:270,shotgun:120,rifle:240};\nconst fresh=()=>({lv:1,xp:0,hp:100,pts:0,atk:0,vit:0,med:0,meds:{bandage:1,firstaid:0,trauma:0},ammo:{pistol:60,smg:0,shotgun:0,rifle:0},mag:{pistol:12,smg:0,shotgun:0,rifle:0},scrap:0,cap:10,slots:12,gun:{g:0,r:0},bag:[],loot:[]});
+const MAG={pistol:12,smg:30,shotgun:6,rifle:20},BOX={pistol:30,smg:60,shotgun:20,rifle:40},RESERVE={pistol:180,smg:270,shotgun:120,rifle:240};
+const fresh=()=>({lv:1,xp:0,hp:100,pts:0,atk:0,vit:0,med:0,meds:{bandage:1,firstaid:0,trauma:0},ammo:{pistol:60,smg:0,shotgun:0,rifle:0},mag:{pistol:12,smg:0,shotgun:0,rifle:0},scrap:0,cap:10,slots:12,gun:{g:0,r:0},bag:[],loot:[]});
 let p=fresh();try{const old=JSON.parse(localStorage.getItem(KEY));if(old)p={...p,...old,meds:{...p.meds,...old.meds},ammo:{...p.ammo,...old.ammo},mag:{...p.mag,...old.mag}}}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(p))}catch(e){}};
 const maxHp=()=>100+p.lv*8+p.vit*20,dmg=g=>Math.round((9+p.lv+p.atk*3)*GUN[g.g][1]*RAR[g.r][2]),need=()=>p.lv*30,used=()=>p.bag.reduce((a,i)=>a+GUN[i.g][3],0),stage=()=>Math.min(9,p.cap/10-1);
@@ -114,10 +115,15 @@ function draw(){
  // foreground debris streaks emphasize movement
  x.fillStyle='#d08a43';
  for(let i=0;i<9;i++){let xx=((i*41-scroll*1.8)%260+260)%260;x.fillRect(xx,198+(i%3)*6,14,2)}
- // Render visible ground loot before the survivor reaches it.\n for(const d of loot){x.font='13px sans-serif';x.fillText(d.kind==='ammo'?'📦':'🩹',d.x,181)}\n for(const d of loot){x.font='13px sans-serif';x.fillText(d.kind==='gun'?'🔫':d.kind==='ammo'?'📦':'🩹',d.x,181)}\n // Survivor runs continuously to the right, facing right.
+ // Render visible ground loot before the survivor reaches it.
+ for(const d of loot){x.font='13px sans-serif';x.fillText(d.kind==='ammo'?'📦':'🩹',d.x,181)}
+ for(const d of loot){x.font='13px sans-serif';x.fillText(d.kind==='gun'?'🔫':d.kind==='ammo'?'📦':'🩹',d.x,181)}
+ // Survivor runs continuously to the right, facing right.
  if(over)pic('down',34,62);
  else if(z&&z.x<218&&shot>0)pic('shoot',35,62);
- else pic(['w0','w2','w3','w2'][(t/5|0)%4],35,62);\n // Draw the currently equipped weapon over the survivor's hands so its model matches the selected gun.\n pic('g'+p.gun.g,62,13,151);
+ else pic(['w0','w2','w3','w2'][(t/5|0)%4],35,62);
+ // Draw the currently equipped weapon over the survivor's hands so its model matches the selected gun.
+ pic('g'+p.gun.g,62,13,151);
  // Enemy sprite art faces left and advances toward player.
  if(z){
   z.anim=(z.anim||0)+1;const h=z.boss?86:z.kind==='fast'?55:z.kind==='heavy'?68:z.kind==='armor'?66:58;
@@ -156,7 +162,8 @@ function ui(){
 }
 document.querySelector('nav').onclick=e=>{const v=e.target.dataset.t;if(v!=null){tab=+v;ui()}};
 $('panel').onclick=e=>{const b=e.target.closest('button');if(!b)return;const[a,i]=b.dataset.a.split(':');
- if(a=='heal'&&p.med>0&&p.hp<maxHp()){p.med--;p.hp=Math.min(maxHp(),p.hp+60)}\n if(a=='reload'){const k=GUN[p.gun.g][4],n=Math.min(MAG[k]-(p.mag[k]||0),p.ammo[k]||0);p.mag[k]=(p.mag[k]||0)+n;p.ammo[k]-=n;cd=20;say(n?'รีโหลดสำเร็จ':'ไม่มีกระสุนสำรอง')}
+ if(a=='heal'&&p.med>0&&p.hp<maxHp()){p.med--;p.hp=Math.min(maxHp(),p.hp+60)}
+ if(a=='reload'){const k=GUN[p.gun.g][4],n=Math.min(MAG[k]-(p.mag[k]||0),p.ammo[k]||0);p.mag[k]=(p.mag[k]||0)+n;p.ammo[k]-=n;cd=20;say(n?'รีโหลดสำเร็จ':'ไม่มีกระสุนสำรอง')}
  if(a=='boss'){spawn(true);say('บอสปรากฏตัว!')}
  if(a=='eq'){const n=p.bag[i];if(used()-GUN[n.g][3]+GUN[p.gun.g][3]>p.slots)return say('กระเป๋าไม่พอเก็บปืนเดิม');p.bag[i]=p.gun;p.gun=n}
  if(a=='sc'){p.scrap+=5*(p.bag[i].r+1);p.bag.splice(i,1)}
