@@ -33,12 +33,15 @@ button:disabled{opacity:.35;filter:grayscale(1)}button:active{transform:translat
 #panel .g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 #panel .row{background:linear-gradient(90deg,#26212a,#17151c);border:1px solid #4c3d47;border-left:4px solid;padding:8px;margin:7px 0;border-radius:7px;gap:8px;align-items:center}
 #panel .row img{width:58px;height:48px;object-fit:contain;background:#0c0d12;border-radius:5px;padding:3px}
-#panel .row span{font-size:12px;line-height:1.5}#panel .row button{min-height:34px;font-size:11px;padding:4px}
+#panel .row span{font-size:12px;line-height:1.5}
+#shop-alert{display:none;margin:8px 0 10px;padding:12px 14px;border:1px solid #ff555e;border-radius:11px;background:linear-gradient(110deg,#4b111a,#1a1119 68%,#101117);box-shadow:0 0 22px #e3233655;align-items:center;gap:12px;animation:shopPulse 1.8s ease-in-out infinite}
+#shop-alert.show{display:flex}#shop-alert .vendor{width:56px;height:56px;flex:none;border-radius:10px;background:radial-gradient(circle at 50% 35%,#5a343a,#17131b 70%);display:grid;place-items:center;font-size:34px;border:1px solid #9c5158}#shop-alert strong{display:block;color:#ffd36b;font-size:15px}#shop-alert small{display:block;color:#eadde0;font-size:11px;line-height:1.4}#shop-alert button{margin-left:auto;min-width:74px;background:linear-gradient(#f34b54,#861923);border-color:#ff9298}@keyframes shopPulse{50%{box-shadow:0 0 28px #e3233688}}
+.field-vendor{display:flex;align-items:center;gap:12px;padding:12px;margin:8px 0 12px;border:1px solid #70434d;border-radius:10px;background:radial-gradient(ellipse at 15% 50%,#4a1b27,#17141b 65%)}.field-vendor .portrait{width:88px;height:100px;display:grid;place-items:center;flex:none;font-size:60px;filter:drop-shadow(0 0 10px #d22)}.field-vendor b{color:#ffd36b;font-size:14px}.field-vendor p{font-size:11px;color:#d7cbd0;margin:4px 0}#panel .row button{min-height:34px;font-size:11px;padding:4px}
 .statgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:7px;margin:8px 0}.stat{background:#111219;border:1px solid #39313a;border-radius:7px;padding:9px;font-size:12px}.stat b{display:block;color:#f7c45b;font-size:16px}
 .itemgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0}.itemtile{background:linear-gradient(145deg,#1a1b23,#101117);border:1px solid #50434d;border-radius:8px;padding:11px 9px;text-align:left;font-size:12px;min-height:76px;display:flex;flex-direction:column;justify-content:center;gap:5px}.itemtile b{display:block;font-size:15px;margin-bottom:2px;color:#f5d080}.itemtile .muted{font-size:11px;line-height:1.4}.itemtile button{width:100%;min-height:36px;margin-top:3px;font-size:11px;padding:5px 7px}.muted{color:#a9a1a8;font-size:11px}.sectionline{border-top:1px solid #42323c;margin:10px 0}
 @media(min-width:600px){main{padding-top:16px}}
 </style></head><body><main>
-<h1>DEAD <b>RUN</b></h1><div id="hud"></div>
+<h1>DEAD <b>RUN</b></h1><div id="hud"></div><div id="shop-alert" role="status" aria-live="assertive"><div class="vendor">☠️</div><div><strong>พบพ่อค้าลึกลับ!</strong><small>ร้านค้าริมทางเปิดแล้ว มีอาวุธและกระสุนจำหน่าย</small></div><button id="shop-open">เข้าร้าน</button></div>
 <canvas id="c" width="480" height="440" aria-label="ฉากต่อสู้"></canvas>
 <p id="log" aria-live="polite"></p>
 <nav><button data-t="0">⚔ ต่อสู้</button><button data-t="1">▦ กระเป๋า</button><button data-t="2">▣ อาวุธ</button><button data-t="3">♜ อุปกรณ์</button><button data-t="4">♧ ร้านค้า</button><button data-t="5">✦ อัปเกรด</button></nav>
@@ -65,11 +68,12 @@ function spawn(boss){
  const hp=(boss?340:{common:42,fast:26,heavy:78,armor:66}[kind])*k;
  z={boss,kind,x:270,hp,max:hp,atk:(boss?13:5)*k,sp:boss?.34:kind==='fast'?1.05:kind==='heavy'?.48:.68,cd:0,hit:0,attack:0};
 }
+function clearEmptyAmmoBoxes(k){if((p.ammo[k]||0)<=0){const before=p.boxes.length;p.boxes=p.boxes.filter(b=>b.type!==k);if(p.boxes.length<before)say('กระสุน '+k.toUpperCase()+' หมดแล้ว · ทิ้งกล่องกระสุนอัตโนมัติ');}}
 function autoSelectAmmoGun(){
  const current=GUN[p.gun.g][4];
  if((p.ammo[current]||0)>0){
   const n=Math.min(MAG[current]-(p.mag[current]||0),p.ammo[current]);
-  if(n>0){p.mag[current]=(p.mag[current]||0)+n;p.ammo[current]-=n;cd=22;say('รีโหลด '+GUN[p.gun.g][0]+' อัตโนมัติ');save();return true;}
+  if(n>0){p.mag[current]=(p.mag[current]||0)+n;p.ammo[current]-=n;clearEmptyAmmoBoxes(current);cd=22;say('รีโหลด '+GUN[p.gun.g][0]+' อัตโนมัติ');save();return true;}
  }
  const idx=p.bag.findIndex(g=>{
   const k=GUN[g.g][4];
@@ -81,7 +85,7 @@ function autoSelectAmmoGun(){
  const k=GUN[next.g][4];
  if(!(p.mag[k]||0)){
   const n=Math.min(MAG[k],p.ammo[k]||0);
-  p.mag[k]=n;p.ammo[k]-=n;
+  p.mag[k]=n;p.ammo[k]-=n;clearEmptyAmmoBoxes(k);
  }
  cd=24;shot=0;say('กระสุนหมด · เปลี่ยนไปใช้'+GUN[next.g][0]);save();sig='';ui();return true;
 }
@@ -96,7 +100,7 @@ function die(){const b=z.boss,dx=z.x;z=null;walk=80;p.xp+=b?150:14+p.lv;p.scrap+
 function step(){
  t++;shot--;if(pop&&--pop.n<0)pop=null;
  if(fieldShop)return;
- if(!over&&!z&&t>=nextShopAt){const tier=Math.min(3,Math.floor((p.lv-1)/5),Math.floor(stage()/2)+1);const guns=[0,1,2,3].filter(g=>g===0||p.lv>=[0,4,7,6][g]);const g=guns[Math.random()*guns.length|0],rar=Math.min(tier,Math.random()<.12?tier:Math.max(0,tier-1));const ak=GUN[g][4],amount={pistol:12,smg:24,shotgun:4,rifle:10}[ak];fieldShop={gun:{g,r:rar},ammo:[{type:ak,qty:amount},{type:'pistol',qty:12}],prices:{gun:Math.round(45+g*18+rar*38+p.lv*3),ammo:Math.round(10+p.lv*1.5)}};fieldShop.ammo=fieldShop.ammo.filter((v,i,a)=>a.findIndex(q=>q.type===v.type)===i);tab=4;ui();say('พบร้านค้าริมทาง! แวะซื้อของได้ก่อนเดินทางต่อ');return;}
+ if(!over&&!z&&t>=nextShopAt){const tier=Math.min(3,Math.floor((p.lv-1)/5),Math.floor(stage()/2)+1);const guns=[0,1,2,3].filter(g=>g===0||p.lv>=[0,4,7,6][g]);const g=guns[Math.random()*guns.length|0],rar=Math.min(tier,Math.random()<.12?tier:Math.max(0,tier-1));const ak=GUN[g][4],amount={pistol:12,smg:24,shotgun:4,rifle:10}[ak];fieldShop={gun:{g,r:rar},ammo:[{type:ak,qty:amount},{type:'pistol',qty:12}],prices:{gun:Math.round(45+g*18+rar*38+p.lv*3),ammo:Math.round(10+p.lv*1.5)}};fieldShop.ammo=fieldShop.ammo.filter((v,i,a)=>a.findIndex(q=>q.type===v.type)===i);tab=4;$('shop-alert').classList.add('show');ui();say('พบพ่อค้าลึกลับ! ร้านค้าริมทางเปิดให้บริการ');return;}
 
  // Move each visible pickup once and collect it once.
  for(let i=loot.length-1;i>=0;i--){
@@ -215,15 +219,16 @@ function ui(){
  document.querySelectorAll('nav button').forEach(b=>b.className=+b.dataset.t===tab?'on':'');
 }
 document.querySelector('nav').onclick=e=>{const v=e.target.dataset.t;if(v!=null){tab=+v;ui()}};
+$('shop-open').onclick=()=>{tab=4;ui();$('panel').scrollIntoView({behavior:'smooth',block:'start'});};
 $('panel').onclick=e=>{const b=e.target.closest('button');if(!b)return;const[a,i]=b.dataset.a.split(':');
- if(a=='fieldleave'&&fieldShop){fieldShop=null;tab=0;walk=100;nextShopAt=t+9000+Math.random()*5000;say('ออกจากร้านค้าแล้ว เดินทางต่อ');}
- if(a=='fieldgun'&&fieldShop){const g=fieldShop.gun,cost=fieldShop.prices.gun;if(p.scrap>=cost&&used()+GUN[g.g][3]<=p.slots){p.scrap-=cost;p.bag.push({...g});say('ซื้อ '+GUN[g.g][0]+' สำเร็จ');fieldShop=null;tab=0;walk=100;nextShopAt=t+900+Math.random()*700;}}
- if(a=='fieldammo'&&i&&fieldShop){const item=fieldShop.ammo.find(v=>v.type===i),cost=fieldShop.prices.ammo;if(item&&p.scrap>=cost&&used()+2<=p.slots&&(p.ammo[i]||0)<RESERVE[i]){const qty=Math.min(item.qty,RESERVE[i]-(p.ammo[i]||0));p.scrap-=cost;p.ammo[i]=(p.ammo[i]||0)+qty;p.boxes.push({type:i,qty});say('ซื้อกระสุน '+i.toUpperCase()+' '+qty+' นัด');fieldShop=null;tab=0;walk=100;nextShopAt=t+900+Math.random()*700;}}
+ if(a=='fieldleave'&&fieldShop){fieldShop=null;$('shop-alert').classList.remove('show');tab=0;walk=100;nextShopAt=t+9000+Math.random()*5000;say('ออกจากร้านค้าแล้ว เดินทางต่อ');}
+ if(a=='fieldgun'&&fieldShop){const g=fieldShop.gun,cost=fieldShop.prices.gun;if(p.scrap>=cost&&used()+GUN[g.g][3]<=p.slots){p.scrap-=cost;p.bag.push({...g});say('ซื้อ '+GUN[g.g][0]+' สำเร็จ');fieldShop=null;$('shop-alert').classList.remove('show');tab=0;walk=100;nextShopAt=t+9000+Math.random()*5000;}}
+ if(a=='fieldammo'&&i&&fieldShop){const item=fieldShop.ammo.find(v=>v.type===i),cost=fieldShop.prices.ammo;if(item&&p.scrap>=cost&&used()+2<=p.slots&&(p.ammo[i]||0)<RESERVE[i]){const qty=Math.min(item.qty,RESERVE[i]-(p.ammo[i]||0));p.scrap-=cost;p.ammo[i]=(p.ammo[i]||0)+qty;p.boxes.push({type:i,qty});say('ซื้อกระสุน '+i.toUpperCase()+' '+qty+' นัด');fieldShop=null;$('shop-alert').classList.remove('show');tab=0;walk=100;nextShopAt=t+900+Math.random()*700;}}
  if(a=='heal'&&i){const amount={bandage:25,firstaid:60,trauma:100}[i]||0;if((p.meds[i]||0)>0&&p.hp<maxHp()&&!over){p.meds[i]--;p.hp=Math.min(maxHp(),p.hp+amount);say('ใช้ไอเท็มฟื้นฟู +'+amount+' HP');}else if(p.hp>=maxHp())say('พลังชีวิตเต็มอยู่แล้ว');}
- if(a=='dropbox'){const n=+i,bx=p.boxes[n];if(bx){const k=bx.type;p.ammo[k]=Math.max(0,(p.ammo[k]||0)-bx.qty);p.boxes.splice(n,1);say('ทิ้งกล่องกระสุน '+k.toUpperCase());}}
+ if(a=='dropbox'){const n=+i,bx=p.boxes[n];if(bx){p.boxes.splice(n,1);say('ทิ้งกล่องกระสุน '+bx.type.toUpperCase()+' (รายการกล่อง)');}}
  if(a=='dropmed'){const k=i;if((p.meds[k]||0)>0){p.meds[k]--;say('ทิ้งยา 1 ชิ้น');}}
  
- if(a=='reload'){const k=GUN[p.gun.g][4],n=Math.min(MAG[k]-(p.mag[k]||0),p.ammo[k]||0);p.mag[k]=(p.mag[k]||0)+n;p.ammo[k]-=n;cd=20;say(n?'รีโหลดสำเร็จ':'ไม่มีกระสุนสำรอง · ใช้มีดต่อสู้')}
+ if(a=='reload'){const k=GUN[p.gun.g][4],n=Math.min(MAG[k]-(p.mag[k]||0),p.ammo[k]||0);p.mag[k]=(p.mag[k]||0)+n;p.ammo[k]-=n;clearEmptyAmmoBoxes(k);cd=20;say(n?'รีโหลดสำเร็จ':'ไม่มีกระสุนสำรอง · ใช้มีดต่อสู้')}
  if(a=='boss'){spawn(true);say('บอสปรากฏตัว!')}
  if(a=='wear'){const g=p.gearBag[i],slot=g.type,old=p.gear[slot];p.gear[slot]=g;if(old)p.gearBag[i]=old;else p.gearBag.splice(i,1);say('สวมใส่ '+gearName(slot)+' แล้ว')}
  if(a=='scrapgear'){const g=p.gearBag[+i];if(g){p.scrap+=5*g.rank;p.gearBag.splice(+i,1);say('ย่อยอุปกรณ์ ได้ Scrap '+(5*g.rank))}}
