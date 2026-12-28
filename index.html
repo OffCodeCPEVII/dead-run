@@ -56,7 +56,8 @@ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(p))}catch(e){}};
 const maxHp=()=>100+p.lv*8+p.vit*20,dmg=g=>Math.round((9+p.lv+p.atk*3)*GUN[g.g][1]*RAR[g.r][2]),need=()=>p.lv*30,used=()=>p.bag.reduce((a,i)=>a+GUN[i.g][3],0)+p.boxes.reduce(a=>a+2,0)+Object.values(p.meds||{}).reduce((a,n)=>a+n,0)+(p.med||0),stage=()=>Math.min(9,p.cap/10-1);
 let z=null,t=0,cd=0,walk=80,scroll=0,shot=0,over=0,tab=0,pop=null,loot=[];
 const say=m=>$('log').textContent=m;
-function gearName(k){return ({vest:'เสื้อเกราะ',helmet:'หมวก',boots:'รองเท้า',gloves:'ถุงมือ'})[k]||k}\nfunction spawn(boss){
+function gearName(k){return ({vest:'เสื้อเกราะ',helmet:'หมวก',boots:'รองเท้า',gloves:'ถุงมือ'})[k]||k}
+function spawn(boss){
  const k=1+p.lv*.12+stage()*.3;
  const kinds=['common','common','fast','heavy','armor'];
  const kind=boss?'b'+(stage()%4+1):kinds[Math.random()*kinds.length|0];
