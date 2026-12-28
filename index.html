@@ -86,7 +86,8 @@ function autoSelectAmmoGun(){
 function die(){const b=z.boss,dx=z.x;z=null;walk=80;p.xp+=b?150:14+p.lv;p.scrap+=b?40:3;
  // Zombies drop ammunition boxes and medical supplies only; never firearms.
  if(Math.random()<(b?.95:.42)){const a=['pistol','smg','shotgun','rifle'][Math.random()*4|0];loot.push({kind:'ammo',a,q:BOX[a],x:dx});}
- if(Math.random()<(b?.55:.13)){const q=Math.random();loot.push({kind:'heal',h:q<.68?'bandage':q<.94?'firstaid':'trauma',x:dx+16});}\n if(Math.random()<(b?.72:.16)){const types=['vest','helmet','boots','gloves'];const type=types[Math.random()*types.length|0];loot.push({kind:'gear',g:{type,rank:1+(Math.random()*3|0),def:2+(Math.random()*8|0)},x:dx+28});}
+ if(Math.random()<(b?.55:.13)){const q=Math.random();loot.push({kind:'heal',h:q<.68?'bandage':q<.94?'firstaid':'trauma',x:dx+16});}
+ if(Math.random()<(b?.72:.16)){const types=['vest','helmet','boots','gloves'];const type=types[Math.random()*types.length|0];loot.push({kind:'gear',g:{type,rank:1+(Math.random()*3|0),def:2+(Math.random()*8|0)},x:dx+28});}
  if(b){p.cap+=10;p.med+=3;say('ชนะบอส! ด่านต่อไป: '+STAGE[stage()]);}
  while(p.lv<p.cap&&p.xp>=need()){p.xp-=need();p.lv++;p.pts++;p.hp=maxHp();}
  if(p.lv>=p.cap)p.xp=Math.min(p.xp,need());save();ui()}
@@ -209,7 +210,8 @@ $('panel').onclick=e=>{const b=e.target.closest('button');if(!b)return;const[a,i
  if(a=='dropbasic'&&p.med>0){p.med--;say('ทิ้งชุดรักษา 1 ชิ้น');}
  if(a=='reload'){const k=GUN[p.gun.g][4],n=Math.min(MAG[k]-(p.mag[k]||0),p.ammo[k]||0);p.mag[k]=(p.mag[k]||0)+n;p.ammo[k]-=n;cd=20;say(n?'รีโหลดสำเร็จ':'ไม่มีกระสุนสำรอง · ใช้มีดต่อสู้')}
  if(a=='boss'){spawn(true);say('บอสปรากฏตัว!')}
- if(a=='wear'){const g=p.gearBag[i],slot=g.type,old=p.gear[slot];p.gear[slot]=g;if(old)p.gearBag[i]=old;else p.gearBag.splice(i,1)}\n if(a=='eq'){const n=p.bag[i];if(used()-GUN[n.g][3]+GUN[p.gun.g][3]>p.slots)return say('กระเป๋าไม่พอเก็บปืนเดิม');p.bag[i]=p.gun;p.gun=n}
+ if(a=='wear'){const g=p.gearBag[i],slot=g.type,old=p.gear[slot];p.gear[slot]=g;if(old)p.gearBag[i]=old;else p.gearBag.splice(i,1)}
+ if(a=='eq'){const n=p.bag[i];if(used()-GUN[n.g][3]+GUN[p.gun.g][3]>p.slots)return say('กระเป๋าไม่พอเก็บปืนเดิม');p.bag[i]=p.gun;p.gun=n}
  if(a=='sc'){p.scrap+=5*(p.bag[i].r+1);p.bag.splice(i,1)}
  if(a=='atk'||a=='vit'){p.pts--;p[a]++}
  if(a=='buy'&&p.scrap>=20){p.scrap-=20;p.med++}
