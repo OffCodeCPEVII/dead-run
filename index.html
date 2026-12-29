@@ -52,7 +52,7 @@ const IMG={},ASSET_FILES={"idle":"assets/idle.png.b64","w0":"assets/w0.png.b64",
 for(const[k,path]of Object.entries(ASSET_FILES)){const im=new Image();IMG[k]=im;fetch(path).then(r=>{if(!r.ok)throw Error('Asset '+path);return r.text()}).then(b64=>{im.src='data:image/'+(path.endsWith('.jpg.b64')?'jpeg':'png')+';base64,'+b64.trim()}).catch(()=>console.warn('Failed to load',path));}
 const STAGE=['เมืองร้าง','สถานีรถไฟใต้ดิน','โรงงาน','โรงพยาบาลกักกัน','ห้างสรรพสินค้า','ท่าเรือ','ฐานบนภูเขา','ห้องแล็บ','ฐานใต้ดิน','แกนกลาง'];
 const GUN=[['ปืนพก',1,34,1,'pistol'],['ปืนกลมือ',.6,16,2,'smg'],['ลูกซอง',2.2,60,3,'shotgun'],['ไรเฟิล',1.1,24,3,'rifle']],RAR=[['ทั่วไป','#999',1],['ไม่ธรรมดา','#3b4',1.25],['หายาก','#38f',1.6],['เอปิก','#a4e',2]];
-const MAG={pistol:12,smg:30,shotgun:6,rifle:20},BOX={pistol:30,smg:60,shotgun:20,rifle:40},RESERVE={pistol:180,smg:270,shotgun:120,rifle:240};
+const MAG={pistol:12,smg:30,shotgun:6,rifle:20},BOX={pistol:90,smg:60,shotgun:20,rifle:40},RESERVE={pistol:180,smg:270,shotgun:120,rifle:240};
 const fresh=()=>({lv:1,xp:0,hp:100,pts:0,atk:0,vit:0,med:0,meds:{bandage:1,firstaid:0,trauma:0},gear:{vest:null,helmet:null,boots:null,gloves:null},gearBag:[],boxes:[],ammo:{pistol:60,smg:0,shotgun:0,rifle:0},mag:{pistol:12,smg:0,shotgun:0,rifle:0},scrap:0,cap:10,slots:12,gun:{g:0,r:0},bag:[],loot:[]});
 let p=fresh();try{const old=JSON.parse(localStorage.getItem(KEY));if(old)p={...p,...old,meds:{...p.meds,...old.meds},gear:{...p.gear,...old.gear},gearBag:old.gearBag||[],boxes:old.boxes||[],ammo:{...p.ammo,...old.ammo},mag:{...p.mag,...old.mag}}}catch(e){}
 if(p.med>0){p.meds.firstaid=Math.min(10,(p.meds.firstaid||0)+p.med);p.med=0;}
@@ -68,12 +68,23 @@ function spawn(boss){
  const hp=(boss?340:{common:42,fast:26,heavy:78,armor:66}[kind])*k;
  z={boss,kind,x:270,hp,max:hp,atk:(boss?13:5)*k,sp:boss?.34:kind==='fast'?1.05:kind==='heavy'?.48:.68,cd:0,hit:0,attack:0};
 }
+function addAmmo(k,amount){
+ let left=Math.max(0,Math.min(amount,RESERVE[k]-(p.ammo[k]||0))),initial=left;
+ for(const b of p.boxes){if(b.type===k&&left>0){const n=Math.min(BOX[k]-b.qty,left);b.qty+=n;left-=n;}}
+ while(left>0&&used()+2<=p.slots){const n=Math.min(BOX[k],left);p.boxes.push({type:k,qty:n});left-=n;}
+ const accepted=initial-left;p.ammo[k]=(p.ammo[k]||0)+accepted;return accepted;
+}
+function consumeAmmo(k,amount){
+ const n=Math.min(amount,p.ammo[k]||0);p.ammo[k]=(p.ammo[k]||0)-n;let left=n;
+ for(const b of p.boxes){if(b.type===k&&left>0){const q=Math.min(b.qty,left);b.qty-=q;left-=q;}}
+ p.boxes=p.boxes.filter(b=>b.qty>0);return n;
+}
 function clearEmptyAmmoBoxes(k){if((p.ammo[k]||0)<=0){const before=p.boxes.length;p.boxes=p.boxes.filter(b=>b.type!==k);if(p.boxes.length<before)say('กระสุน '+k.toUpperCase()+' หมดแล้ว · ทิ้งกล่องกระสุนอัตโนมัติ');}}
 function autoSelectAmmoGun(){
  const current=GUN[p.gun.g][4];
  if((p.ammo[current]||0)>0){
   const n=Math.min(MAG[current]-(p.mag[current]||0),p.ammo[current]);
-  if(n>0){p.mag[current]=(p.mag[current]||0)+n;p.ammo[current]-=n;clearEmptyAmmoBoxes(current);cd=22;say('รีโหลด '+GUN[p.gun.g][0]+' อัตโนมัติ');save();return true;}
+  if(n>0){p.mag[current]=(p.mag[current]||0)+n;consumeAmmo(current,n);cd=22;say('รีโหลด '+GUN[p.gun.g][0]+' อัตโนมัติ');save();return true;}
  }
  const idx=p.bag.findIndex(g=>{
   const k=GUN[g.g][4];
@@ -85,7 +96,7 @@ function autoSelectAmmoGun(){
  const k=GUN[next.g][4];
  if(!(p.mag[k]||0)){
   const n=Math.min(MAG[k],p.ammo[k]||0);
-  p.mag[k]=n;p.ammo[k]-=n;clearEmptyAmmoBoxes(k);
+  p.mag[k]=n;consumeAmmo(k,n);
  }
  cd=24;shot=0;say('กระสุนหมด · เปลี่ยนไปใช้'+GUN[next.g][0]);save();sig='';ui();return true;
 }
@@ -107,11 +118,10 @@ function step(){
   const d=loot[i];d.x-=1.35;
   if(d.x<78){
    if(d.kind==='ammo'){
-    if(used()+2<=p.slots){
-     const k=d.a,room=RESERVE[k]-(p.ammo[k]||0),take=Math.min(room,d.q);
-     if(take>0){p.ammo[k]=(p.ammo[k]||0)+take;p.boxes.push({type:k,qty:take});say('เก็บกล่องกระสุน '+k.toUpperCase()+' +'+take+' นัด');loot.splice(i,1);save();}
-     else {say('กระสุนสำรองเต็ม · กล่องถูกทิ้งไว้');loot.splice(i,1);}
-    }else if(d.x<-20){loot.splice(i,1);say('กระเป๋าเต็ม · พลาดกล่องกระสุน');}
+    const k=d.a,take=addAmmo(k,d.q);
+    if(take>0){say('เก็บกระสุน '+k.toUpperCase()+' +'+take+' นัด · รวม '+p.ammo[k]+'/'+RESERVE[k]);loot.splice(i,1);save();}
+    else if((p.ammo[k]||0)>=RESERVE[k]){say('กระสุน '+k.toUpperCase()+' เต็มแล้ว · กล่องถูกทิ้งไว้');loot.splice(i,1);}
+    else if(d.x<-20){loot.splice(i,1);say('กระเป๋าเต็ม · ไม่สามารถเก็บกระสุนเพิ่ม');}
    }else if(d.kind==='heal'){
     if((p.meds[d.h]||0)<10){p.meds[d.h]=(p.meds[d.h]||0)+1;say('เก็บ '+(d.h==='bandage'?'ผ้าพันแผล':d.h==='firstaid'?'ชุดปฐมพยาบาล':'ชุดห้ามเลือด')+' ('+p.meds[d.h]+'/10)');}else say('ไอเท็มฟื้นฟูชนิดนี้เต็ม 10 ชิ้นแล้ว');loot.splice(i,1);save();
    }else if(d.kind==='gear'){
@@ -240,12 +250,12 @@ $('shop-open').onclick=()=>{tab=4;ui();$('panel').scrollIntoView({behavior:'smoo
 $('panel').onclick=e=>{const b=e.target.closest('button');if(!b)return;const[a,i]=b.dataset.a.split(':');
  if(a=='fieldleave'&&fieldShop){fieldShop=null;$('shop-alert').classList.remove('show');tab=0;walk=100;nextShopAt=t+9000+Math.random()*5000;say('ออกจากร้านค้าแล้ว เดินทางต่อ');}
  if(a=='fieldgun'&&fieldShop){const g=fieldShop.gun,cost=fieldShop.prices.gun;if(p.scrap>=cost&&used()+GUN[g.g][3]<=p.slots){p.scrap-=cost;p.bag.push({...g});say('ซื้อ '+GUN[g.g][0]+' สำเร็จ');fieldShop=null;$('shop-alert').classList.remove('show');tab=0;walk=100;nextShopAt=t+9000+Math.random()*5000;}}
- if(a=='fieldammo'&&i&&fieldShop){const item=fieldShop.ammo.find(v=>v.type===i),cost=fieldShop.prices.ammo;if(item&&p.scrap>=cost&&used()+2<=p.slots&&(p.ammo[i]||0)<RESERVE[i]){const qty=Math.min(item.qty,RESERVE[i]-(p.ammo[i]||0));p.scrap-=cost;p.ammo[i]=(p.ammo[i]||0)+qty;p.boxes.push({type:i,qty});say('ซื้อกระสุน '+i.toUpperCase()+' '+qty+' นัด');fieldShop=null;$('shop-alert').classList.remove('show');tab=0;walk=100;nextShopAt=t+9000+Math.random()*5000;}}
+ if(a=='fieldammo'&&i&&fieldShop){const item=fieldShop.ammo.find(v=>v.type===i),cost=fieldShop.prices.ammo;if(item&&p.scrap>=cost&&used()+2<=p.slots&&(p.ammo[i]||0)<RESERVE[i]){const qty=Math.min(item.qty,RESERVE[i]-(p.ammo[i]||0));p.scrap-=cost;const added=addAmmo(i,qty);say('ซื้อกระสุน '+i.toUpperCase()+' '+added+' นัด');fieldShop=null;$('shop-alert').classList.remove('show');tab=0;walk=100;nextShopAt=t+9000+Math.random()*5000;}}
  if(a=='heal'&&i){const amount={bandage:25,firstaid:60,trauma:100}[i]||0;if((p.meds[i]||0)>0&&p.hp<maxHp()&&!over){p.meds[i]--;p.hp=Math.min(maxHp(),p.hp+amount);say('ใช้ไอเท็มฟื้นฟู +'+amount+' HP');}else if(p.hp>=maxHp())say('พลังชีวิตเต็มอยู่แล้ว');}
  if(a=='dropbox'){const n=+i,bx=p.boxes[n];if(bx){p.boxes.splice(n,1);say('ทิ้งกล่องกระสุน '+bx.type.toUpperCase()+' (รายการกล่อง)');}}
  if(a=='dropmed'){const k=i;if((p.meds[k]||0)>0){p.meds[k]--;say('ทิ้งยา 1 ชิ้น');}}
  
- if(a=='reload'){const k=GUN[p.gun.g][4],n=Math.min(MAG[k]-(p.mag[k]||0),p.ammo[k]||0);p.mag[k]=(p.mag[k]||0)+n;p.ammo[k]-=n;clearEmptyAmmoBoxes(k);cd=20;say(n?'รีโหลดสำเร็จ':'ไม่มีกระสุนสำรอง · ใช้มีดต่อสู้')}
+ if(a=='reload'){const k=GUN[p.gun.g][4],n=Math.min(MAG[k]-(p.mag[k]||0),p.ammo[k]||0);p.mag[k]=(p.mag[k]||0)+consumeAmmo(k,n);cd=20;say(n?'รีโหลดสำเร็จ':'ไม่มีกระสุนสำรอง · ใช้มีดต่อสู้')}
  if(a=='boss'){spawn(true);say('บอสปรากฏตัว!')}
  if(a=='wear'){const g=p.gearBag[i],slot=g.type,old=p.gear[slot];p.gear[slot]=g;if(old)p.gearBag[i]=old;else p.gearBag.splice(i,1);say('สวมใส่ '+gearName(slot)+' แล้ว')}
  if(a=='scrapgear'){const g=p.gearBag[+i];if(g){p.scrap+=5*g.rank;p.gearBag.splice(+i,1);say('ย่อยอุปกรณ์ ได้ Scrap '+(5*g.rank))}}
