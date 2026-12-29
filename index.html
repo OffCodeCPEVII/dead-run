@@ -250,9 +250,9 @@ function step(){
  // Atlas: 5 columns x 4 rows (idle/walk, firearm, knife idle, knife combo).
  const fw=im.width/5,fh=im.height/4;
  let col=0,row=0;
- if(knife){if(knifeSwing>0){col=Math.min(4,Math.floor(((20-knifeSwing)/20)*5));row=3;}else{col=z?(Math.floor(t/10)%2):0;row=2;}}
+ if(knife){if(knifeSwing>0){col=Math.min(4,Math.floor(((20-knifeSwing)/20)*5));row=3;}else{col=Math.floor(t/10)%5;row=2;}}
  else if(shot>0){col=Math.min(4,Math.floor((9-shot)/2));row=1;}
- else{col=z?(Math.floor(t/9)%5):0;row=0;}
+ else{col=Math.floor(t/9)%5;row=0;}
  // Preserve the complete sprite cell ratio so the legs stay inside the frame.
  const drawH=h,drawW=drawH*(fw/fh);
  x.save();x.imageSmoothingEnabled=false;x.drawImage(im,col*fw,row*fh,fw,fh,X,y-drawH,drawW,drawH);x.restore();return true;
@@ -334,6 +334,16 @@ function draw(){
  // Never swap to the separate oversized shoot portrait; it caused the head to jump in size.
  // All survivor states use the latest supplied sprite atlases; never fall back to legacy player art.
  playerFrame(35,62);
+ // Player HP indicator stays anchored above the survivor, independent of HUD refresh.
+ const playerHpPct=Math.max(0,Math.min(1,p.hp/maxHp()));
+ x.save();
+ x.fillStyle='#160d12';x.fillRect(31,112,48,6);
+ x.fillStyle='#4b2228';x.fillRect(32,113,46,4);
+ x.fillStyle=playerHpPct>.5?'#54d879':playerHpPct>.25?'#f0b94b':'#f0444c';
+ x.fillRect(32,113,46*playerHpPct,4);
+ x.strokeStyle='#f4d7b0';x.lineWidth=.6;x.strokeRect(31.5,112.5,47,5);
+ x.font='bold 6px sans-serif';x.textAlign='center';x.fillStyle='#fff';x.shadowColor='#000';x.shadowBlur=2;
+ x.fillText('HP '+Math.ceil(p.hp)+'/'+maxHp(),55,108);x.restore();
  
  // Enemy sprite art faces left and advances toward player.
  if(z){
@@ -363,7 +373,14 @@ function draw(){
   x.fillStyle='#ffb84d';x.fillRect(bx,by-1,11,3);
   x.fillStyle='#fff3c4';x.fillRect(bx+7,by,7,1);
   // Small muzzle flash is attached to the barrel tip.
-  if(shot>=7){x.fillStyle='#ff713b';x.fillRect(67,by-3,4,6);x.fillStyle='#fff0a8';x.fillRect(69,by-2,2,4);}
+  if(shot>=7){
+   // The survivor faces right: place the flash beyond the hand at the barrel tip.
+   const muzzleX=kind==='shotgun'?88:kind==='rifle'?86:82;
+   const muzzleY=kind==='shotgun'?153:151;
+   x.translate(muzzleX,0);x.rotate((Math.random()-.5)*.18);
+   x.fillStyle='rgba(255,105,42,.45)';x.beginPath();x.moveTo(0,muzzleY);x.lineTo(9,muzzleY-5);x.lineTo(13,muzzleY);x.lineTo(8,muzzleY+5);x.closePath();x.fill();
+   x.fillStyle='#fff0a8';x.fillRect(2,muzzleY-2,7,4);
+  }
   x.restore();
  }
  if(damageFlash>0){x.fillStyle='rgba(255,25,35,'+(damageFlash/35)+')';x.fillRect(0,0,240,220)}
