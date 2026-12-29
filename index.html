@@ -224,7 +224,10 @@ function step(){
   else z.attack=Math.max(0,z.attack-1);
   if(z.x<218&&--cd<=0){
    const ak=GUN[p.gun.g][4],loaded=p.mag[ak]||0;
-   if(p.weaponMode==='knife'){
+   if(p.weaponMode==='knife'&&z.x>108){
+    // Keep the knife in its idle carry pose until the enemy is within melee reach.
+    cd=8;
+   }else if(p.weaponMode==='knife'){
     cd=42;shot=0;knifeSwing=20;const knife=Math.max(5,Math.round((9+p.lv+p.atk*3)*.72));
     z.hp-=knife;z.hit=7;pop={n:22,v:knife,x:z.x,c:false};z.x+=z.boss?1.4:3;
     if(z.hp<=0)die();
@@ -234,11 +237,14 @@ function step(){
     z.hp-=n;z.hit=7;pop={n:25,v:n,x:z.x,c};z.x+=z.boss?2.2:4.5;
     if(z.hp<=0)die();
    }else if(!autoSelectAmmoGun()){
-    // No compatible ammunition in any owned firearm: fall back to the knife.
-    cd=38;shot=0;knifeSwing=20;const knife=Math.max(3,Math.round(7+p.lv*.8));
-    z.hp-=knife;z.hit=6;pop={n:22,v:knife,x:z.x,c:false};z.x+=z.boss?1:2.5;
-    say('กระสุนทุกชนิดหมดแล้ว · ใช้มีดต่อสู้');
-    if(z.hp<=0)die();
+    // Empty firearms switch to the knife, but only strike once the enemy reaches melee range.
+    if(z.x>108){cd=8;}
+    else{
+     cd=38;shot=0;knifeSwing=20;const knife=Math.max(3,Math.round(7+p.lv*.8));
+     z.hp-=knife;z.hit=6;pop={n:22,v:knife,x:z.x,c:false};z.x+=z.boss?1:2.5;
+     say('กระสุนทุกชนิดหมดแล้ว · ใช้มีดต่อสู้');
+     if(z.hp<=0)die();
+    }
    }
   }
   if(p.hp<=0){p.hp=0;over=150;z=null;say('คุณล้มลง กำลังฟื้นตัว')}
@@ -250,7 +256,7 @@ function step(){
  // Atlas: 5 columns x 4 rows (idle/walk, firearm, knife idle, knife combo).
  const fw=im.width/5,fh=im.height/4;
  let col=0,row=0;
- if(knife){if(knifeSwing>0){col=Math.min(4,Math.floor(((20-knifeSwing)/20)*5));row=3;}else{col=Math.floor(t/10)%5;row=2;}}
+ if(knife){if(knifeSwing>0){col=Math.min(4,Math.floor(((20-knifeSwing)/20)*5));row=3;}else{col=Math.floor(t/9)%5;row=0;}}
  else if(shot>0){col=Math.min(4,Math.floor((9-shot)/2));row=1;}
  else{col=Math.floor(t/9)%5;row=0;}
  // Preserve the complete sprite cell ratio so the legs stay inside the frame.
@@ -334,6 +340,8 @@ function draw(){
  // Never swap to the separate oversized shoot portrait; it caused the head to jump in size.
  // All survivor states use the latest supplied sprite atlases; never fall back to legacy player art.
  playerFrame(35,62);
+ // Use the complete full-body walking frame while carrying the knife; replace only the baked-in weapon.
+ if(p.weaponMode==='knife'&&knifeSwing<=0)drawHeldWeapon();
  // Player HP indicator stays anchored above the survivor, independent of HUD refresh.
  const playerHpPct=Math.max(0,Math.min(1,p.hp/maxHp()));
  x.save();
@@ -378,9 +386,9 @@ function draw(){
    const kind=GUN[p.gun.g][4];
    const muzzleX=kind==='shotgun'?88:kind==='rifle'?86:82;
    const muzzleY=kind==='shotgun'?153:151;
-   x.translate(muzzleX,0);x.rotate((Math.random()-.5)*.18);
-   x.fillStyle='rgba(255,105,42,.45)';x.beginPath();x.moveTo(0,muzzleY);x.lineTo(9,muzzleY-5);x.lineTo(13,muzzleY);x.lineTo(8,muzzleY+5);x.closePath();x.fill();
-   x.fillStyle='#fff0a8';x.fillRect(2,muzzleY-2,7,4);
+   // Draw in canvas coordinates; rotating around the canvas origin misplaced the flash behind the head.
+   x.fillStyle='rgba(255,105,42,.45)';x.beginPath();x.moveTo(muzzleX,muzzleY);x.lineTo(muzzleX+8,muzzleY-5);x.lineTo(muzzleX+13,muzzleY);x.lineTo(muzzleX+8,muzzleY+5);x.closePath();x.fill();
+   x.fillStyle='#fff0a8';x.fillRect(muzzleX+2,muzzleY-2,7,4);
   }
   x.restore();
  }
