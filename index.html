@@ -375,6 +375,7 @@ function draw(){
   // Small muzzle flash is attached to the barrel tip.
   if(shot>=7){
    // The survivor faces right: place the flash beyond the hand at the barrel tip.
+   const kind=GUN[p.gun.g][4];
    const muzzleX=kind==='shotgun'?88:kind==='rifle'?86:82;
    const muzzleY=kind==='shotgun'?153:151;
    x.translate(muzzleX,0);x.rotate((Math.random()-.5)*.18);
