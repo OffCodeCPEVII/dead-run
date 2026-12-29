@@ -206,7 +206,7 @@ function step(){
   }
   if(p.hp<=0){p.hp=0;over=150;z=null;say('คุณล้มลง กำลังฟื้นตัว')}
  }
-}function pic(k,X,h,y=186){const i=IMG[k];if(i&&i.width){x.save();x.imageSmoothingEnabled=false;x.drawImage(i,X,y-h,i.width*h/i.height,h);x.restore()}}function playerFrame(X=35,h=62,y=186){const knife=p.weaponMode==='knife';if(knife)return false;const weapon='player-'+GUN[p.gun.g][4],im=IMG[weapon];if(!im||!im.width)return false;const fw=im.width/4,fh=im.height,frame=shot>0?2:Math.floor(t/7)%2;x.save();x.imageSmoothingEnabled=false;x.drawImage(im,frame*fw,0,fw,fh,X,y-h,52,h);x.restore();return true;}
+}function pic(k,X,h,y=186){const i=IMG[k];if(i&&i.width){x.save();x.imageSmoothingEnabled=false;x.drawImage(i,X,y-h,i.width*h/i.height,h);x.restore()}}function playerFrame(X=35,h=62,y=186){const knife=p.weaponMode==='knife',weapon=knife?'player-knife':'player-'+GUN[p.gun.g][4],im=IMG[weapon];if(!im||!im.width)return false;const fw=im.width/4,fh=im.height;let frame;if(knife){if(knifeSwing>0){const phase=14-knifeSwing;frame=phase<3?1:phase<8?2:3;}else frame=0;}else frame=shot>0?2:Math.floor(t/7)%2;x.save();x.imageSmoothingEnabled=false;x.drawImage(im,frame*fw,0,fw,fh,X,y-h,52,h);x.restore();return true;}
 function scrubChecker(im){try{const c=document.createElement('canvas'),cx=c.getContext('2d',{willReadFrequently:true});c.width=im.width;c.height=im.height;cx.drawImage(im,0,0);const d=cx.getImageData(0,0,c.width,c.height),a=d.data,w=c.width,h=c.height,seen=new Uint8Array(w*h),q=new Int32Array(w*h);let head=0,tail=0;function add(i){if(i<0||i>=w*h||seen[i])return;const p=i*4,r=a[p],g=a[p+1],b=a[p+2],lo=Math.min(r,g,b),hi=Math.max(r,g,b),avg=(r+g+b)/3;/* Only flood-fill neutral, bright/medium background pixels connected to the image edge; keep dark outlines and colored zombie pixels intact. */if(hi-lo>34||avg<72)return;seen[i]=1;q[tail++]=i}for(let xx=0;xx<w;xx++){add(xx);add((h-1)*w+xx)}for(let yy=0;yy<h;yy++){add(yy*w);add(yy*w+w-1)}while(head<tail){const i=q[head++];a[i*4+3]=0;const xx=i%w,yy=(i/w)|0;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dy)continue;const nx=xx+dx,ny=yy+dy;if(nx>=0&&nx<w&&ny>=0&&ny<h)add(ny*w+nx)}}cx.putImageData(d,0,0);return c}catch(e){return im}}
 for(const k of ['idle','w0','w2','w3','shoot','down','common','fast','heavy','armor','zombies','b1','b2','b3','b4','g0','g1','g2','g3'])IMG[k].onload=()=>{IMG[k]=scrubChecker(IMG[k])};
 function drawZombieSprite(kind,X,h,y=186){
@@ -284,10 +284,10 @@ function draw(){
  // Never swap to the separate oversized shoot portrait; it caused the head to jump in size.
  if(over)pic('down',35,62);
  else{
-  // Use the legacy walk frames for knife mode until the knife sheet is repaired.
-  // Gun sprites use their weapon-specific sheet; the hand overlay keeps the weapon visible.
+  // Knife mode uses its four full-body poses: idle, wind-up, slash, recovery.
+  // Gun mode keeps the existing weapon-specific character sheets and hand overlay.
   if(!playerFrame(35,62))pic(['w0','w2','w3','w2'][(t/5|0)%4],35,62);
-  drawHeldWeapon();
+  if(p.weaponMode!=='knife')drawHeldWeapon();
  }
  
  // Enemy sprite art faces left and advances toward player.
