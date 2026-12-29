@@ -228,7 +228,7 @@ function draw(){
  else if(z&&z.x<218&&shot>0)pic('shoot',35,62);
  else if(!playerFrame(35,62))pic(['w0','w2','w3','w2'][(t/5|0)%4],35,62);
  // Draw the currently equipped weapon over the survivor's hands so its model matches the selected gun.
- pic('g'+p.gun.g,62,13,151);
+ if(!IMG.player||!IMG.player.complete||!IMG.player.naturalWidth)pic('g'+p.gun.g,62,13,151);
  // Enemy sprite art faces left and advances toward player.
  if(z){
   z.anim=(z.anim||0)+1;const h=z.boss?86:z.kind==='fast'?55:z.kind==='heavy'?68:z.kind==='armor'?66:58;
