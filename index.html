@@ -282,13 +282,8 @@ function draw(){
  for(const d of loot){x.font='bold 15px sans-serif';x.fillStyle=d.kind==='ammo'?'#ffd36b':d.kind==='gear'?'#73c7ff':d.kind==='material'?'#d8d8dc':'#ff7777';x.fillText(d.kind==='ammo'?'📦':d.kind==='gear'?'🦺':d.kind==='material'?'⚗️':'🩹',d.x,181);if(d.kind==='ammo'){x.font='9px sans-serif';x.fillText(d.a.toUpperCase(),d.x-3,190)}}
  // Survivor: keep one consistent body/sprite scale during running and firing.
  // Never swap to the separate oversized shoot portrait; it caused the head to jump in size.
- if(over){if(!playerFrame(35,62))pic('down',35,62);}
- else{
-  // Latest unified character sheet: same survivor identity across knife, gun, hit and dead poses.
-  const playerReady=playerFrame(35,62);
-  if(!playerReady){pic(['w0','w2','w3','w2'][(t/5|0)%4],35,62);drawHeldWeapon();}
-  else if(p.weaponMode!=='knife')drawHeldWeapon();
- }
+ // All survivor states use the latest supplied sprite atlases; never fall back to legacy player art.
+ playerFrame(35,62);
  
  // Enemy sprite art faces left and advances toward player.
  if(z){
