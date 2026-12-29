@@ -104,7 +104,20 @@ function die(){const b=z.boss,dx=z.x;z=null;walk=80;p.xp+=b?150:14+p.lv;p.scrap+
  // Zombies drop ammunition boxes and medical supplies only; never firearms.
  if(Math.random()<(b?.62:.30)){const a=Math.random()<(b?.72:.68)?'pistol':['smg','shotgun','rifle'][Math.random()*3|0];const ranges={pistol:[8,14],smg:[8,16],shotgun:[2,4],rifle:[5,10]};const [lo,hi]=ranges[a];loot.push({kind:'ammo',a,q:lo+(Math.random()*(hi-lo+1)|0),x:dx});}
  if(Math.random()<(b?.55:.13)){const q=Math.random();loot.push({kind:'heal',h:q<.68?'bandage':q<.94?'firstaid':'trauma',x:dx+16});}
- if(Math.random()<(b?.72:.16)){const types=['vest','helmet','boots','gloves'];const type=types[Math.random()*types.length|0];loot.push({kind:'gear',g:{type,rank:1+(Math.random()*3|0),def:2+(Math.random()*8|0)},x:dx+28});}
+ if(Math.random()<(b?.72:.16)){
+  const types=['vest','helmet','boots','gloves'],type=types[Math.random()*types.length|0];
+  const rank=Math.min(4,1+Math.floor(Math.random()*Math.min(4,1+Math.floor((p.lv-1)/4))));
+  const scale=[1,1.55,2.25,3.1][rank-1];
+  const def=Math.round((2+p.lv*.32)*scale+(Math.random()*2|0));
+  loot.push({kind:'gear',g:{type,rank,def},x:dx+28});
+ }
+ // Weapon drop: regular zombies 4%, bosses 30%. Higher weapon tiers unlock with level.
+ if(Math.random()<(b?.30:.04)){
+  const pool=[0];if(p.lv>=4)pool.push(1);if(p.lv>=6)pool.push(3);if(p.lv>=7)pool.push(2);
+  const g=pool[Math.random()*pool.length|0],maxRank=Math.min(3,Math.floor((p.lv-1)/5));
+  const r=Math.min(3,Math.random()<.08?maxRank:Math.max(0,maxRank-1));
+  loot.push({kind:'gun',g:{g,r},x:dx+42});
+ }
  if(b){p.cap+=10;p.med+=3;say('ชนะบอส! ด่านต่อไป: '+STAGE[stage()]);}
  while(p.lv<p.cap&&p.xp>=need()){p.xp-=need();p.lv++;p.pts++;p.hp=maxHp();}
  if(p.lv>=p.cap)p.xp=Math.min(p.xp,need());save();ui()}
@@ -124,14 +137,21 @@ function step(){
     else if(d.x<-20){loot.splice(i,1);say('กระเป๋าเต็ม · ไม่สามารถเก็บกระสุนเพิ่ม');}
    }else if(d.kind==='heal'){
     if((p.meds[d.h]||0)<10){p.meds[d.h]=(p.meds[d.h]||0)+1;say('เก็บ '+(d.h==='bandage'?'ผ้าพันแผล':d.h==='firstaid'?'ชุดปฐมพยาบาล':'ชุดห้ามเลือด')+' ('+p.meds[d.h]+'/10)');}else say('ไอเท็มฟื้นฟูชนิดนี้เต็ม 10 ชิ้นแล้ว');loot.splice(i,1);save();
+   }else if(d.kind==='gun'){
+    const g=d.g;
+    if(used()+GUN[g.g][3]<=p.slots){
+      p.bag.push(g);say('เก็บอาวุธ '+GUN[g.g][0]+' · '+RAR[g.r][0]+' ลงกระเป๋าแล้ว');
+    }else{const salvage=8*(g.r+1);p.scrap+=salvage;say('กระเป๋าเต็ม · ย่อยอาวุธที่ดรอป +'+salvage+' Scrap');}
+    loot.splice(i,1);save();
    }else if(d.kind==='gear'){
-    const slot=d.g.type,old=p.gear[slot];
-    if(old){const replace=confirm('ได้รับ '+gearName(slot)+' ระดับ '+d.g.rank+' (ป้องกัน '+d.g.def+').\\n\\nตกลง = เปลี่ยนแทนชิ้นที่สวมอยู่\\nยกเลิก = ย่อยชิ้นใหม่เป็น Scrap');
-      if(replace){p.gear[slot]=d.g;p.gearBag.push(old);say('เปลี่ยนอุปกรณ์ '+gearName(slot)+' สำเร็จ');}
-      else{p.scrap+=5*d.g.rank;say('ย่อยอุปกรณ์ '+gearName(slot)+' ได้ Scrap '+(5*d.g.rank));}
-    }else{const equip=confirm('ได้รับ '+gearName(slot)+' ระดับ '+d.g.rank+'.\\n\\nตกลง = สวมใส่\\nยกเลิก = ย่อยเป็น Scrap');
-      if(equip){p.gear[slot]=d.g;say('สวมใส่ '+gearName(slot)+' สำเร็จ');}
-      else{p.scrap+=5*d.g.rank;say('ย่อยอุปกรณ์ ได้ Scrap '+(5*d.g.rank));}
+    const slot=d.g.type,old=p.gear[slot],newScore=d.g.def+(d.g.rank*0.01),oldScore=old?(old.def||0)+(old.rank||1)*0.01:0;
+    if(!old||newScore>oldScore){
+      p.gear[slot]=d.g;
+      const salvage=old?5*(old.rank||1):0;p.scrap+=salvage;
+      say('สวมใส่ '+gearName(slot)+' ระดับ '+d.g.rank+' · ป้องกัน '+d.g.def+(old?' | ย่อยชิ้นเก่า +'+salvage+' Scrap':''));
+    }else{
+      const salvage=5*d.g.rank;p.scrap+=salvage;
+      say('อุปกรณ์ใหม่ไม่ดีกว่าชิ้นที่ใส่ · ย่อยเป็น Scrap +'+salvage);
     }
     loot.splice(i,1);save();
    }
@@ -143,7 +163,7 @@ function step(){
  else{
   z.hit=Math.max(0,z.hit-1);
   if(z.x>88)z.x-=z.sp;
-  else if(--z.cd<=0){z.cd=z.boss?52:68;p.hp-=z.atk;z.attack=12}
+  else if(--z.cd<=0){z.cd=z.boss?52:68;const defense=Object.values(p.gear).reduce((n,g)=>n+(g?.def||0),0);const reduced=Math.max(1,Math.round(z.atk*(1-Math.min(.6,defense*.012))));p.hp-=reduced;z.attack=12}
   else z.attack=Math.max(0,z.attack-1);
   if(z.x<218&&--cd<=0){
    const ak=GUN[p.gun.g][4],loaded=p.mag[ak]||0;
