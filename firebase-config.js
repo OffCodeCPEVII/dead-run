@@ -1,11 +1,10 @@
-// Firebase Web App configuration (public client identifiers only).
-// Replace the empty strings with the config from Firebase Console > Project settings > Your apps.
-// Do not put service-account credentials or private keys in this file.
+// Firebase Web App configuration for DEAD RUN.
 window.DEADRUN_FIREBASE = {
-  apiKey: "",
-  authDomain: "",
-  projectId: "",
-  storageBucket: "",
-  messagingSenderId: "",
-  appId: ""
+  apiKey: "AIzaSyBofCaHWsBZ9VJ2vyTkNNbAWJd8oCaR0e8",
+  authDomain: "dead-run-50b45.firebaseapp.com",
+  projectId: "dead-run-50b45",
+  storageBucket: "dead-run-50b45.firebasestorage.app",
+  messagingSenderId: "438449513693",
+  appId: "1:438449513693:web:fea5df11e925d76a0ce734",
+  measurementId: "G-N5GSHQL0XJ"
 };
