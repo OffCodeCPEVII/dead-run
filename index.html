@@ -56,13 +56,14 @@ body.menu-open #panel{display:block}
 nav{position:sticky;bottom:6px;z-index:20;gap:5px;margin:8px 0}
 nav button{min-height:38px;padding:6px 3px;font-size:12px}
 @media(max-height:700px){#panel{max-height:72dvh}}
-</style></head><body><main>
-<h1>DEAD <b>RUN</b></h1><div id="hud"></div><div id="shop-alert" role="status" aria-live="assertive"><div class="vendor">☠️</div><div><strong>พบพ่อค้าลึกลับ!</strong><small>ร้านค้าริมทางเปิดแล้ว มีอาวุธและกระสุนจำหน่าย</small></div><button id="shop-open">เข้าร้าน</button></div>
+</style>
+#account-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0;padding:9px 11px;border:1px solid #55313b;border-radius:10px;background:#171117;color:#eee;font-size:12px}#account-bar button,.auth-actions button{border:1px solid #9d4552;border-radius:8px;background:linear-gradient(180deg,#a92839,#581522);color:#fff;padding:8px 12px;font-weight:700}#account-bar .muted{color:#b9aeb3}#auth-modal{position:fixed;inset:0;z-index:1000;display:none;align-items:center;justify-content:center;padding:18px;background:#050307dc}#auth-modal.open{display:flex}#auth-card{width:min(100%,390px);padding:18px;border:1px solid #9b4554;border-radius:15px;background:linear-gradient(160deg,#21151c,#101116);box-shadow:0 20px 70px #000c}#auth-card h2{margin:0 0 6px;color:#ffd36b}#auth-card p{font-size:12px;color:#c8bbc0}#auth-card input{display:block;width:100%;box-sizing:border-box;margin:9px 0;padding:12px;border:1px solid #57434b;border-radius:8px;background:#0c0d12;color:#fff;font:inherit}#auth-card button{width:100%;margin-top:8px;padding:11px;border:1px solid #7b3c47;border-radius:8px;background:#26202a;color:#fff;font-weight:700}#auth-card button.primary{background:linear-gradient(180deg,#d93649,#741a28)}#auth-card button.google{background:#f5f5f5;color:#202124;border-color:#ddd}#auth-card button.close{width:auto;float:right;margin:0;padding:3px 10px}#auth-status{min-height:18px;color:#ffd36b;font-size:12px;margin-top:8px}#cloud-state{color:#9fd6a9;font-size:11px}</head><body><main>
+<h1>DEAD <b>RUN</b></h1><div id="account-bar"><span><b id="account-label">เล่นแบบผู้เยี่ยมชม</b><small id="cloud-state">เซฟในอุปกรณ์นี้</small></span><button id="account-open">สมัคร / เข้าสู่ระบบ</button></div><div id="hud"></div><div id="shop-alert" role="status" aria-live="assertive"><div class="vendor">☠️</div><div><strong>พบพ่อค้าลึกลับ!</strong><small>ร้านค้าริมทางเปิดแล้ว มีอาวุธและกระสุนจำหน่าย</small></div><button id="shop-open">เข้าร้าน</button></div>
 <div id="game-wrap"><canvas id="c" width="480" height="440" aria-label="ฉากต่อสู้"></canvas><div id="quick-switch" aria-label="เปลี่ยนอาวุธด่วน"></div></div>
 <p id="log" aria-live="polite"></p>
 <nav><button data-t="0">⚔ ต่อสู้</button><button data-t="1">▦ กระเป๋า</button><button data-t="2">▣ อาวุธ</button><button data-t="3">♜ อุปกรณ์</button><button data-t="4">♧ ร้านค้า</button><button data-t="5">✦ อัปเกรด</button><button data-t="6">⚒ คราฟกระสุน</button><button id="boss-nav" data-a="bossnav" disabled>☠ ท้าทายบอส</button></nav>
 <div id="panel"></div>
-</main><script>
+</main><div id="auth-modal" role="dialog" aria-modal="true" aria-labelledby="auth-title"><section id="auth-card"><button class="close" id="auth-close" aria-label="ปิด">×</button><h2 id="auth-title">บัญชี DEAD RUN</h2><p>สมัครหรือเข้าสู่ระบบเพื่อเก็บความคืบหน้าบน Cloud และเล่นต่อได้ทุกอุปกรณ์</p><input id="auth-email" type="email" autocomplete="email" placeholder="อีเมล"><input id="auth-password" type="password" autocomplete="current-password" placeholder="รหัสผ่าน (อย่างน้อย 8 ตัว)"><div class="auth-actions"><button class="primary" id="auth-signup">สมัครสมาชิกด้วยอีเมล</button><button id="auth-signin">เข้าสู่ระบบด้วยอีเมล</button><button class="google" id="auth-google">เข้าสู่ระบบด้วย Google</button></div><div id="auth-status" aria-live="polite"></div></section></div><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="supabase-config.js"></script><script>
 const $=i=>document.getElementById(i),x=$('c').getContext('2d'),KEY='deadrun2';x.scale(2,2);
 const IMG={},ASSET_FILES={"player":"assets/player.png.b64","player-pistol":"assets/player-pistol.png","player-smg":"assets/player-smg.png","player-shotgun":"assets/player-shotgun.png","player-rifle":"assets/player-rifle.png","player-knife":"assets/player-knife.png","player-knife-anim":"assets/player-knife-anim.png.b64","survivor-v2":"assets/player-survivor-v2.webp","knife-v2":"assets/player-knife-v2.webp","combat-v3":"assets/dead-run-combat-v3.png","idle":"assets/idle.png.b64","w0":"assets/w0.png.b64","w2":"assets/w2.png.b64","w3":"assets/w3.png.b64","shoot":"assets/shoot.png.b64","down":"assets/down.png.b64","common":"assets/common.png.b64","fast":"assets/fast.png.b64","heavy":"assets/heavy.png.b64","armor":"assets/armor.png.b64","b1":"assets/b1.png.b64","b2":"assets/b2.png.b64","b3":"assets/b3.png.b64","b4":"assets/b4.png.b64","bg0":"assets/bg0.jpg.b64","bg1":"assets/bg1.jpg.b64","bg2":"assets/bg2.jpg.b64","bg3":"assets/bg3.jpg.b64","bg4":"assets/bg4.jpg.b64","bg5":"assets/bg5.jpg.b64","bg6":"assets/bg6.jpg.b64","bg7":"assets/bg7.jpg.b64","bg8":"assets/bg8.jpg.b64","bg9":"assets/bg9.jpg.b64","g0":"assets/g0.jpg.b64","g1":"assets/g1.jpg.b64","g2":"assets/g2.jpg.b64","g3":"assets/g3.jpg.b64","shop":"assets/merchant-scene.jpg","zombies":"assets/IMG_0995.png"};
 for(const[k,path]of Object.entries(ASSET_FILES)){const im=new Image();IMG[k]=im;fetch(path).then(r=>{if(!r.ok)throw Error('Asset '+path);if(/\.(png|webp)$/.test(path))return r.blob().then(blob=>({blob}));return r.text().then(b64=>({b64}));}).then(v=>{im.src=v.blob?URL.createObjectURL(v.blob):'data:image/'+(path.includes('.webp')?'webp':path.endsWith('.jpg.b64')?'jpeg':'png')+';base64,'+v.b64.trim()}).catch(e=>console.warn('Failed to load',path,e));}
@@ -73,7 +74,42 @@ const fresh=()=>({weaponMode:'gun',materials:{powder:0},lv:1,xp:0,hp:100,pts:0,a
 let p=fresh();try{const old=JSON.parse(localStorage.getItem(KEY));if(old)p={...p,...old,materials:{powder:0,...old.materials},meds:{...p.meds,...old.meds},gear:{...p.gear,...old.gear},gearBag:old.gearBag||[],boxes:old.boxes||[],ammo:{...p.ammo,...old.ammo},mag:{...p.mag,...old.mag}}}catch(e){}
 if(p.med>0){p.meds.firstaid=Math.min(10,(p.meds.firstaid||0)+p.med);p.med=0;}
 p.weaponMode=p.weaponMode==='knife'?'knife':'gun';p.materials={powder:Math.max(0,p.materials?.powder||0)};
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(p))}catch(e){}};
+let cloudUser=null,cloudClient=null,cloudTimer=0,cloudSaving=false,cloudDirty=false;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(p))}catch(e){}
+ if(cloudUser&&cloudClient){cloudDirty=true;clearTimeout(cloudTimer);cloudTimer=setTimeout(pushCloudSave,1100);}
+};
+async function pushCloudSave(){
+ if(!cloudUser||!cloudClient||cloudSaving||!cloudDirty)return;
+ cloudSaving=true;cloudDirty=false;
+ try{const {error}=await cloudClient.from('player_saves').upsert({user_id:cloudUser.id,game_state:p,updated_at:new Date().toISOString()},{onConflict:'user_id'});if(error)throw error;$('cloud-state').textContent='บันทึกบน Cloud แล้ว';}
+ catch(e){cloudDirty=true;$('cloud-state').textContent='ซิงก์ไม่สำเร็จ · เก็บเซฟในเครื่องไว้แล้ว';console.error('Cloud save failed',e);}
+ finally{cloudSaving=false;if(cloudDirty)cloudTimer=setTimeout(pushCloudSave,2500);}
+}
+function applyCloudState(state){if(!state||typeof state!=='object')return;p={...fresh(),...state,materials:{powder:0,...state.materials},meds:{bandage:1,firstaid:0,trauma:0,...state.meds},gear:{vest:null,helmet:null,boots:null,gloves:null,...state.gear},gearBag:state.gearBag||[],boxes:state.boxes||[],ammo:{...fresh().ammo,...state.ammo},mag:{...fresh().mag,...state.mag},bag:Array.isArray(state.bag)?state.bag:[]};if(p.med>0){p.meds.firstaid=Math.min(10,(p.meds.firstaid||0)+p.med);p.med=0;}p.weaponMode=p.weaponMode==='knife'?'knife':'gun';try{localStorage.setItem(KEY,JSON.stringify(p));}catch(e){}sig='';ui();hud();}
+function setAccountUI(){const label=$('account-label'),btn=$('account-open');if(cloudUser){label.textContent=cloudUser.email||'ผู้เล่น DEAD RUN';btn.textContent='บัญชี / ออกจากระบบ';$('cloud-state').textContent='เชื่อมต่อ Cloud Save';}else{label.textContent='เล่นแบบผู้เยี่ยมชม';btn.textContent='สมัคร / เข้าสู่ระบบ';$('cloud-state').textContent='เซฟในอุปกรณ์นี้';}}
+function authMessage(m){$('auth-status').textContent=m;}
+async function initCloudAuth(){
+ const cfg=window.DEADRUN_SUPABASE||{};
+ if(!cfg.url||!cfg.anonKey||!window.supabase?.createClient){$('cloud-state').textContent='รอตั้งค่า Cloud';return;}
+ cloudClient=window.supabase.createClient(cfg.url,cfg.anonKey);
+ const {data:{session}}=await cloudClient.auth.getSession();
+ if(session)await onCloudLogin(session.user);
+ cloudClient.auth.onAuthStateChange((_event,session)=>{if(session)onCloudLogin(session.user);else{cloudUser=null;setAccountUI();}});
+}
+async function onCloudLogin(user){
+ cloudUser=user;setAccountUI();$('cloud-state').textContent='กำลังโหลดเซฟ...';
+ try{const {data,error}=await cloudClient.from('player_saves').select('game_state').eq('user_id',user.id).maybeSingle();if(error)throw error;
+ if(data?.game_state){applyCloudState(data.game_state);$('cloud-state').textContent='โหลด Progress จาก Cloud แล้ว';}
+ else{cloudDirty=true;await pushCloudSave();$('cloud-state').textContent='ย้ายเซฟเดิมขึ้น Cloud แล้ว';}
+ $('auth-modal').classList.remove('open');
+ }catch(e){console.error('Cloud load failed',e);$('cloud-state').textContent='โหลด Cloud ไม่สำเร็จ · เซฟในเครื่องยังอยู่';}
+}
+$('account-open').onclick=()=>{if(cloudUser){if(confirm('ต้องการออกจากระบบหรือไม่?'))cloudClient.auth.signOut();}else{$('auth-modal').classList.add('open');authMessage('');}};
+$('auth-close').onclick=()=>$('auth-modal').classList.remove('open');
+$('auth-signup').onclick=async()=>{const email=$('auth-email').value.trim(),password=$('auth-password').value;if(!cloudClient)return authMessage('ระบบบัญชียังไม่ได้ตั้งค่า Cloud');if(password.length<8)return authMessage('รหัสผ่านต้องมีอย่างน้อย 8 ตัวอักษร');authMessage('กำลังสมัครสมาชิก...');const {error}=await cloudClient.auth.signUp({email,password,options:{emailRedirectTo:location.origin}});authMessage(error?error.message:'สมัครสำเร็จ กรุณาตรวจอีเมลเพื่อยืนยันบัญชี');};
+$('auth-signin').onclick=async()=>{const email=$('auth-email').value.trim(),password=$('auth-password').value;if(!cloudClient)return authMessage('ระบบบัญชียังไม่ได้ตั้งค่า Cloud');authMessage('กำลังเข้าสู่ระบบ...');const {error}=await cloudClient.auth.signInWithPassword({email,password});authMessage(error?error.message:'เข้าสู่ระบบสำเร็จ กำลังโหลดเซฟ...');};
+$('auth-google').onclick=async()=>{if(!cloudClient)return authMessage('ระบบบัญชียังไม่ได้ตั้งค่า Cloud');const {error}=await cloudClient.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin}});if(error)authMessage(error.message);};
+
 const maxHp=()=>100+p.lv*8+p.vit*20,dmg=g=>Math.round((9+p.lv+p.atk*3)*GUN[g.g][1]*RAR[g.r][2]),need=()=>p.lv*30,used=()=>p.bag.reduce((a,i)=>a+GUN[i.g][3],0)+p.boxes.reduce(a=>a+2,0),stage=()=>Math.min(9,p.cap/10-1);
 let z=null,t=0,cd=0,walk=80,scroll=0,shot=0,knifeSwing=0,over=0,tab=0,pop=null,loot=[],fieldShop=null,nextShopAt=8500+Math.random()*4000,levelFx=0,damageFlash=0;
 const say=m=>$('log').textContent=m;
@@ -395,5 +431,5 @@ $('panel').onclick=e=>{const b=e.target.closest('button');if(!b)return;const[a,i
  if(a=='slot'&&p.scrap>=100&&p.slots<24){p.scrap-=100;p.slots+=3}
  save();sig='';ui()};
 let last=0,acc=0;function loop(n){acc+=Math.min(100,n-last);last=n;while(acc>16){step();acc-=16}draw();hud();ui();requestAnimationFrame(loop)}
-say('ตัวละครจะต่อสู้เอง ถึงเลเวลเพดานแล้วกดท้าบอส');requestAnimationFrame(loop);setInterval(save,5000);
+say('ตัวละครจะต่อสู้เอง ถึงเลเวลเพดานแล้วกดท้าบอส');setAccountUI();initCloudAuth();requestAnimationFrame(loop);setInterval(save,5000);
 </script></body></html>
