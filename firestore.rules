@@ -1,0 +1,13 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Each player can access only their own save document.
+    match /player_saves/{userId} {
+      allow read, create, update: if request.auth != null
+        && request.auth.uid == userId
+        && request.resource.data.keys().hasOnly(['game_state', 'updated_at', 'schema_version'])
+        && request.resource.data.game_state is map;
+      allow delete: if false;
+    }
+  }
+}
