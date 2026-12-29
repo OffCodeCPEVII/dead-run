@@ -40,6 +40,22 @@ button:disabled{opacity:.35;filter:grayscale(1)}button:active{transform:translat
 .statgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:7px;margin:8px 0}.stat{background:#111219;border:1px solid #39313a;border-radius:7px;padding:9px;font-size:12px}.stat b{display:block;color:#f7c45b;font-size:16px}
 .itemgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0}.itemtile{background:linear-gradient(145deg,#1a1b23,#101117);border:1px solid #50434d;border-radius:8px;padding:11px 9px;text-align:left;font-size:12px;min-height:76px;display:flex;flex-direction:column;justify-content:center;gap:5px}.itemtile b{display:block;font-size:15px;margin-bottom:2px;color:#f5d080}.itemtile .muted{font-size:11px;line-height:1.4}.itemtile button{width:100%;min-height:36px;margin-top:3px;font-size:11px;padding:5px 7px}.muted{color:#a9a1a8;font-size:11px}.sectionline{border-top:1px solid #42323c;margin:10px 0}
 @media(min-width:600px){main{padding-top:16px}}
+
+#panel{display:none;position:fixed;z-index:50;left:50%;top:50%;transform:translate(-50%,-50%);width:min(94vw,500px);max-height:78dvh;overflow:auto;overscroll-behavior:contain;margin:0;padding:14px;background:linear-gradient(150deg,rgba(31,26,34,.98),rgba(10,10,15,.985));border:1px solid #a34b57;border-radius:15px;box-shadow:0 18px 70px #000e,0 0 28px #b51e2d44}
+body.menu-open:after{content:"";position:fixed;inset:0;z-index:40;background:rgba(3,4,8,.72);backdrop-filter:blur(3px)}
+body.menu-open #panel{display:block}
+#panel h2{position:sticky;top:-14px;z-index:2;background:linear-gradient(100deg,#24171f,#15131a);padding:9px 42px 10px 14px;margin:-14px -14px 10px;border-bottom:1px solid #783c46}
+#panel .panel-close{position:absolute;right:12px;top:8px;z-index:4;width:34px;min-height:34px;padding:0;border-radius:50%;font-size:18px;background:#7d1d29;border-color:#d86a73}
+#panel .itemgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#panel .itemtile{min-height:65px;padding:8px}
+#panel .row{padding:6px}
+#panel .row img{width:44px;height:40px}
+#hud{padding:8px 10px;margin-bottom:7px;font-size:11px;line-height:1.45}
+#hud b{font-size:14px}
+#hud .bar{height:7px;margin:4px 0}
+nav{position:sticky;bottom:6px;z-index:20;gap:5px;margin:8px 0}
+nav button{min-height:38px;padding:6px 3px;font-size:12px}
+@media(max-height:700px){#panel{max-height:72dvh}}
 </style></head><body><main>
 <h1>DEAD <b>RUN</b></h1><div id="hud"></div><div id="shop-alert" role="status" aria-live="assertive"><div class="vendor">☠️</div><div><strong>พบพ่อค้าลึกลับ!</strong><small>ร้านค้าริมทางเปิดแล้ว มีอาวุธและกระสุนจำหน่าย</small></div><button id="shop-open">เข้าร้าน</button></div>
 <canvas id="c" width="480" height="440" aria-label="ฉากต่อสู้"></canvas>
@@ -320,10 +336,11 @@ const btn=(a,label,off)=>`<button data-a="${a}" ${off?'disabled':''}>${label}</b
 const row=(g,extra)=>`<div class=row style="border-color:${RAR[g.r][1]}"><img alt="" src="${IMG['g'+g.g].src}"><span>${GUN[g.g][0]} ${RAR[g.r][0]}<br>ดาเมจ ${dmg(g)} · ใช้ ${GUN[g.g][3]} ช่อง</span>${extra}</div>`;
 let sig='';
 function ui(){
+ if(tab===0)document.body.classList.remove('menu-open');else document.body.classList.add('menu-open');
  const boss=p.lv>=p.cap&&!z&&!over;
  const sigNow=[tab,p.weaponMode,p.materials.powder,p.med,p.pts,p.scrap,p.lv,p.hp,p.gun.g,p.gun.r,p.slots,p.bag.length,p.boxes.length,p.gearBag.length,JSON.stringify(p.gear),z?z.hp:0,JSON.stringify(p.mag),JSON.stringify(p.ammo),JSON.stringify(p.meds)].join();
  if(sigNow===sig)return;sig=sigNow;
- const head=(a,b)=>`<h2>${a} <small>${b||''}</small></h2>`;
+ const head=(a,b)=>`<h2>${a} <small>${b||''}</small><button class="panel-close" data-a="closepanel" aria-label="ปิดเมนู">×</button></h2>`;
  const tiles=(arr)=>`<div class="itemgrid">${arr.map(v=>`<div class="itemtile"><b>${v[0]}</b>${v[1]}<div class="muted">${v[2]||''}</div></div>`).join('')}</div>`;
  $('panel').innerHTML=tab===0?`${head('ภาคสนาม / COMBAT',`STAGE ${stage()+1} · ${STAGE[stage()]}`)}<div class="statgrid"><div class="stat">❤️ HP<b>${Math.ceil(p.hp)} / ${maxHp()}</b></div><div class="stat">✦ EXP<b>${p.xp} / ${need()}</b></div><div class="stat">⚙ Scrap<b>${p.scrap}</b></div><div class="stat">💉 ไอเท็มฟื้นฟู<b>${(p.meds.bandage||0)+(p.meds.firstaid||0)+(p.meds.trauma||0)} ชิ้น</b></div></div><div class="g">${btn('heal:bandage','🩹 ผ้าพันแผล '+(p.meds.bandage||0),!(p.meds.bandage>0)||p.hp>=maxHp()||over)}${btn('heal:firstaid','🧰 ชุดปฐมพยาบาล '+(p.meds.firstaid||0),!(p.meds.firstaid>0)||p.hp>=maxHp()||over)}${btn('heal:trauma','💉 ชุดห้ามเลือด '+(p.meds.trauma||0),!(p.meds.trauma>0)||p.hp>=maxHp()||over)}${btn('reload','↻ รีโหลด',((p.mag[GUN[p.gun.g][4]]||0)>=MAG[GUN[p.gun.g][4]])||(p.ammo[GUN[p.gun.g][4]]||0)<=0)}${btn('boss','☠ ท้าทายบอส',!boss)}</div><p class="muted">ระบบต่อสู้อัตโนมัติ · กำจัดศัตรูเพื่อรับ EXP, Scrap และอุปกรณ์</p>`
  :tab===1?`${head('กระเป๋า / INVENTORY',`ใช้พื้นที่ ${used()}/${p.slots} ช่อง`)}<div class="statgrid"><div class="stat">พื้นที่กระเป๋า<b>${p.slots} ช่อง</b></div><div class="stat">กระสุนสำรอง<b>${p.boxes.length} กล่องกระสุน</b></div></div><div class="itemgrid">${[['🔫','ปืนพก',p.ammo.pistol],['📦','SMG',p.ammo.smg],['🟥','ลูกซอง',p.ammo.shotgun],['🟩','ไรเฟิล',p.ammo.rifle]].filter(v=>v[2]>0).map(v=>`<div class="itemtile"><b>${v[0]} ${v[1]}</b>${v[2]} นัด</div>`).join('')||'<p class="muted">ไม่มีกระสุนสำรอง</p>'}</div><div class="itemgrid">${p.boxes.map((b,i)=>`<div class="itemtile"><b>📦 ${b.type.toUpperCase()}</b><div class="muted">${b.qty} นัด · 2 ช่อง</div>${btn('dropbox:'+i,'ทิ้งกล่อง')}</div>`).join('')||'<p class="muted">ไม่มีกล่องกระสุน</p>'}</div><div class="itemgrid">${[['bandage','🩹','ผ้าพันแผล'],['firstaid','🧰','ชุดปฐมพยาบาล'],['trauma','💉','ชุดห้ามเลือด']].map(([k,ic,n])=>(p.meds[k]||0)>0?`<div class="itemtile"><b>${ic} ${n}</b><div class="muted">${p.meds[k]} / 10 ชิ้น · ไม่ใช้ช่องกระเป๋า</div>${btn('heal:'+k,'ใช้ไอเท็ม')}${btn('dropmed:'+k,'ทิ้ง 1 ชิ้น')}</div>`:'').join('')}</div>${row(p.gun,'<b>กำลังใช้งาน</b>')}${p.bag.length?p.bag.map((g,i)=>row(g,btn('eq:'+i,'สวมใส่')+btn('sc:'+i,'ย่อย'))).join(''):'<p class="muted">ยังไม่มีอุปกรณ์ในกระเป๋า ออกล่าซอมบี้เพื่อหาไอเท็ม</p>'}${tiles([['🧰','Scrap',p.scrap],['💉','Medkit',p.med],['🎒','ช่องว่าง',p.slots-used()]])}`
@@ -334,10 +351,11 @@ function ui(){
  :`${head('พัฒนาตัวละคร / UPGRADES',`แต้มอัปเกรด ${p.pts}`)}<div class="statgrid"><div class="stat">⚔ พลังโจมตี<b>+${p.atk*3}</b></div><div class="stat">❤️ โบนัส HP<b>+${p.vit*20}</b></div><div class="stat">✦ เลเวล<b>${p.lv} / ${p.cap}</b></div><div class="stat">EXP ถัดไป<b>${need()-p.xp}</b></div></div><div class="g">${btn('atk','⚔ เพิ่มพลังโจมตี',!p.pts)}${btn('vit','♥ เพิ่มพลังชีวิต',!p.pts)}</div><p class="muted">ทุก 10 เลเวลต้องเอาชนะบอสเพื่อปลดล็อก Level Cap ถ้ายังไม่พร้อมสามารถฟาร์มต่อได้</p>`;
  document.querySelectorAll('nav button').forEach(b=>b.className=+b.dataset.t===tab?'on':'');
 }
-document.querySelector('nav').onclick=e=>{const v=e.target.dataset.t;if(v!=null){tab=+v;ui()}};
-$('shop-open').onclick=()=>{tab=4;ui();$('panel').scrollIntoView({behavior:'smooth',block:'start'});};
+document.querySelector('nav').onclick=e=>{const v=e.target.closest('button')?.dataset.t;if(v!=null){tab=+v;document.body.classList.add('menu-open');ui()}};
+$('shop-open').onclick=()=>{tab=4;document.body.classList.add('menu-open');ui();};
 $('panel').onclick=e=>{const b=e.target.closest('button');if(!b)return;const[a,i]=b.dataset.a.split(':');
- if(a=='fieldleave'&&fieldShop){fieldShop=null;$('shop-alert').classList.remove('show');tab=0;walk=100;nextShopAt=t+9000+Math.random()*5000;say('ออกจากร้านค้าแล้ว เดินทางต่อ');}
+ if(a==='closepanel'){document.body.classList.remove('menu-open');tab=0;sig='';ui();return;}
+ if(a=='fieldleave'&&fieldShop){document.body.classList.remove('menu-open');fieldShop=null;$('shop-alert').classList.remove('show');tab=0;walk=100;nextShopAt=t+9000+Math.random()*5000;say('ออกจากร้านค้าแล้ว เดินทางต่อ');}
  if(a=='fieldgun'&&fieldShop){const g=fieldShop.gun,cost=fieldShop.prices.gun;if(p.scrap>=cost&&used()+GUN[g.g][3]<=p.slots){p.scrap-=cost;p.bag.push({...g});say('ซื้อ '+GUN[g.g][0]+' สำเร็จ · เลือกซื้อสินค้าอื่นต่อได้');tab=4;}}
  if(a=='fieldammo'&&i&&fieldShop){const item=fieldShop.ammo.find(v=>v.type===i),cost=fieldShop.prices.ammo;if(item&&p.scrap>=cost&&(p.boxes.some(b=>b.type===i&&b.qty<BOX[i])||used()+2<=p.slots)&&(p.ammo[i]||0)<RESERVE[i]){const qty=Math.min(item.qty,RESERVE[i]-(p.ammo[i]||0));p.scrap-=cost;const added=addAmmo(i,qty);say('ซื้อกระสุน '+i.toUpperCase()+' '+added+' นัด · เลือกซื้อสินค้าอื่นต่อได้');tab=4;}}
  if(a=='heal'&&i){const amount={bandage:25,firstaid:60,trauma:100}[i]||0;if((p.meds[i]||0)>0&&p.hp<maxHp()&&!over){p.meds[i]--;p.hp=Math.min(maxHp(),p.hp+amount);say('ใช้ไอเท็มฟื้นฟู +'+amount+' HP');}else if(p.hp>=maxHp())say('พลังชีวิตเต็มอยู่แล้ว');}
