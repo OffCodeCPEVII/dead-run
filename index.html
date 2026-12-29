@@ -63,7 +63,7 @@ nav button{min-height:38px;padding:6px 3px;font-size:12px}
 <p id="log" aria-live="polite"></p>
 <nav><button data-t="0">⚔ ต่อสู้</button><button data-t="1">▦ กระเป๋า</button><button data-t="2">▣ อาวุธ</button><button data-t="3">♜ อุปกรณ์</button><button data-t="4">♧ ร้านค้า</button><button data-t="5">✦ อัปเกรด</button><button data-t="6">⚒ คราฟกระสุน</button><button id="boss-nav" data-a="bossnav" disabled>☠ ท้าทายบอส</button></nav>
 <div id="panel"></div>
-</main><div id="auth-modal" role="dialog" aria-modal="true" aria-labelledby="auth-title"><section id="auth-card"><button class="close" id="auth-close" aria-label="ปิด">×</button><h2 id="auth-title">บัญชี DEAD RUN</h2><p>สมัครหรือเข้าสู่ระบบเพื่อเก็บความคืบหน้าบน Cloud และเล่นต่อได้ทุกอุปกรณ์</p><input id="auth-email" type="email" autocomplete="email" placeholder="อีเมล"><input id="auth-password" type="password" autocomplete="current-password" placeholder="รหัสผ่าน (อย่างน้อย 8 ตัว)"><div class="auth-actions"><button class="primary" id="auth-signup">สมัครสมาชิกด้วยอีเมล</button><button id="auth-signin">เข้าสู่ระบบด้วยอีเมล</button><button class="google" id="auth-google">เข้าสู่ระบบด้วย Google</button></div><div id="auth-status" aria-live="polite"></div></section></div><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="supabase-config.js"></script><script>
+</main><div id="auth-modal" role="dialog" aria-modal="true" aria-labelledby="auth-title"><section id="auth-card"><button class="close" id="auth-close" aria-label="ปิด">×</button><h2 id="auth-title">บัญชี DEAD RUN</h2><p>สมัครหรือเข้าสู่ระบบเพื่อเก็บความคืบหน้าบน Cloud และเล่นต่อได้ทุกอุปกรณ์</p><input id="auth-email" type="email" autocomplete="email" placeholder="อีเมล"><input id="auth-password" type="password" autocomplete="current-password" placeholder="รหัสผ่าน (อย่างน้อย 8 ตัว)"><div class="auth-actions"><button class="primary" id="auth-signup">สมัครสมาชิกด้วยอีเมล</button><button id="auth-signin">เข้าสู่ระบบด้วยอีเมล</button><button class="google" id="auth-google">เข้าสู่ระบบด้วย Google</button></div><div id="auth-status" aria-live="polite"></div></section></div><script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script><script src="firebase-config.js"></script><script>
 const $=i=>document.getElementById(i),x=$('c').getContext('2d'),KEY='deadrun2';x.scale(2,2);
 const IMG={},ASSET_FILES={"player":"assets/player.png.b64","player-pistol":"assets/player-pistol.png","player-smg":"assets/player-smg.png","player-shotgun":"assets/player-shotgun.png","player-rifle":"assets/player-rifle.png","player-knife":"assets/player-knife.png","player-knife-anim":"assets/player-knife-anim.png.b64","survivor-v2":"assets/player-survivor-v2.webp","knife-v2":"assets/player-knife-v2.webp","combat-v3":"assets/dead-run-combat-v3.png","idle":"assets/idle.png.b64","w0":"assets/w0.png.b64","w2":"assets/w2.png.b64","w3":"assets/w3.png.b64","shoot":"assets/shoot.png.b64","down":"assets/down.png.b64","common":"assets/common.png.b64","fast":"assets/fast.png.b64","heavy":"assets/heavy.png.b64","armor":"assets/armor.png.b64","b1":"assets/b1.png.b64","b2":"assets/b2.png.b64","b3":"assets/b3.png.b64","b4":"assets/b4.png.b64","bg0":"assets/bg0.jpg.b64","bg1":"assets/bg1.jpg.b64","bg2":"assets/bg2.jpg.b64","bg3":"assets/bg3.jpg.b64","bg4":"assets/bg4.jpg.b64","bg5":"assets/bg5.jpg.b64","bg6":"assets/bg6.jpg.b64","bg7":"assets/bg7.jpg.b64","bg8":"assets/bg8.jpg.b64","bg9":"assets/bg9.jpg.b64","g0":"assets/g0.jpg.b64","g1":"assets/g1.jpg.b64","g2":"assets/g2.jpg.b64","g3":"assets/g3.jpg.b64","shop":"assets/merchant-scene.jpg","zombies":"assets/IMG_0995.png"};
 for(const[k,path]of Object.entries(ASSET_FILES)){const im=new Image();IMG[k]=im;fetch(path).then(r=>{if(!r.ok)throw Error('Asset '+path);if(/\.(png|webp)$/.test(path))return r.blob().then(blob=>({blob}));return r.text().then(b64=>({b64}));}).then(v=>{im.src=v.blob?URL.createObjectURL(v.blob):'data:image/'+(path.includes('.webp')?'webp':path.endsWith('.jpg.b64')?'jpeg':'png')+';base64,'+v.b64.trim()}).catch(e=>console.warn('Failed to load',path,e));}
@@ -74,41 +74,41 @@ const fresh=()=>({weaponMode:'gun',materials:{powder:0},lv:1,xp:0,hp:100,pts:0,a
 let p=fresh();try{const old=JSON.parse(localStorage.getItem(KEY));if(old)p={...p,...old,materials:{powder:0,...old.materials},meds:{...p.meds,...old.meds},gear:{...p.gear,...old.gear},gearBag:old.gearBag||[],boxes:old.boxes||[],ammo:{...p.ammo,...old.ammo},mag:{...p.mag,...old.mag}}}catch(e){}
 if(p.med>0){p.meds.firstaid=Math.min(10,(p.meds.firstaid||0)+p.med);p.med=0;}
 p.weaponMode=p.weaponMode==='knife'?'knife':'gun';p.materials={powder:Math.max(0,p.materials?.powder||0)};
-let cloudUser=null,cloudClient=null,cloudTimer=0,cloudSaving=false,cloudDirty=false;
+let cloudUser=null,cloudClient=null,cloudTimer=0,cloudSaving=false,cloudDirty=false,cloudReady=false;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(p))}catch(e){}
- if(cloudUser&&cloudClient){cloudDirty=true;clearTimeout(cloudTimer);cloudTimer=setTimeout(pushCloudSave,1100);}
+ if(cloudUser&&cloudClient&&cloudReady){cloudDirty=true;clearTimeout(cloudTimer);cloudTimer=setTimeout(pushCloudSave,1200);}
 };
 async function pushCloudSave(){
- if(!cloudUser||!cloudClient||cloudSaving||!cloudDirty)return;
+ if(!cloudUser||!cloudClient||!cloudReady||cloudSaving||!cloudDirty)return;
  cloudSaving=true;cloudDirty=false;
- try{const {error}=await cloudClient.from('player_saves').upsert({user_id:cloudUser.id,game_state:p,updated_at:new Date().toISOString()},{onConflict:'user_id'});if(error)throw error;$('cloud-state').textContent='บันทึกบน Cloud แล้ว';}
- catch(e){cloudDirty=true;$('cloud-state').textContent='ซิงก์ไม่สำเร็จ · เก็บเซฟในเครื่องไว้แล้ว';console.error('Cloud save failed',e);}
- finally{cloudSaving=false;if(cloudDirty)cloudTimer=setTimeout(pushCloudSave,2500);}
+ try{await cloudClient.collection('player_saves').doc(cloudUser.uid).set({game_state:p,updated_at:firebase.firestore.FieldValue.serverTimestamp(),schema_version:1},{merge:true});$('cloud-state').textContent='บันทึก Progress บน Cloud แล้ว';}
+ catch(e){cloudDirty=true;$('cloud-state').textContent='ซิงก์ไม่สำเร็จ · เซฟในเครื่องยังอยู่';console.error('Firebase save failed',e);}
+ finally{cloudSaving=false;if(cloudDirty)cloudTimer=setTimeout(pushCloudSave,3000);}
 }
 function applyCloudState(state){if(!state||typeof state!=='object')return;p={...fresh(),...state,materials:{powder:0,...state.materials},meds:{bandage:1,firstaid:0,trauma:0,...state.meds},gear:{vest:null,helmet:null,boots:null,gloves:null,...state.gear},gearBag:state.gearBag||[],boxes:state.boxes||[],ammo:{...fresh().ammo,...state.ammo},mag:{...fresh().mag,...state.mag},bag:Array.isArray(state.bag)?state.bag:[]};if(p.med>0){p.meds.firstaid=Math.min(10,(p.meds.firstaid||0)+p.med);p.med=0;}p.weaponMode=p.weaponMode==='knife'?'knife':'gun';try{localStorage.setItem(KEY,JSON.stringify(p));}catch(e){}sig='';ui();hud();}
-function setAccountUI(){const label=$('account-label'),btn=$('account-open');if(cloudUser){label.textContent=cloudUser.email||'ผู้เล่น DEAD RUN';btn.textContent='บัญชี / ออกจากระบบ';$('cloud-state').textContent='เชื่อมต่อ Cloud Save';}else{label.textContent='เล่นแบบผู้เยี่ยมชม';btn.textContent='สมัคร / เข้าสู่ระบบ';$('cloud-state').textContent='เซฟในอุปกรณ์นี้';}}
+function setAccountUI(){const label=$('account-label'),btn=$('account-open');if(cloudUser){label.textContent=cloudUser.displayName||cloudUser.email||'ผู้เล่น DEAD RUN';btn.textContent='บัญชี / ออกจากระบบ';$('cloud-state').textContent=cloudReady?'เชื่อมต่อ Cloud Save':'กำลังเชื่อมต่อ Cloud...';}else{label.textContent='เล่นแบบผู้เยี่ยมชม';btn.textContent='สมัคร / เข้าสู่ระบบ';$('cloud-state').textContent=window.DEADRUN_FIREBASE?.apiKey?'เซฟในอุปกรณ์นี้':'รอตั้งค่า Firebase';}}
 function authMessage(m){$('auth-status').textContent=m;}
-async function initCloudAuth(){
- const cfg=window.DEADRUN_SUPABASE||{};
- if(!cfg.url||!cfg.anonKey||!window.supabase?.createClient){$('cloud-state').textContent='รอตั้งค่า Cloud';return;}
- cloudClient=window.supabase.createClient(cfg.url,cfg.anonKey);
- const {data:{session}}=await cloudClient.auth.getSession();
- if(session)await onCloudLogin(session.user);
- cloudClient.auth.onAuthStateChange((_event,session)=>{if(session)onCloudLogin(session.user);else{cloudUser=null;setAccountUI();}});
-}
+function firebaseError(e){const c=e?.code||'';return ({'auth/email-already-in-use':'อีเมลนี้สมัครไว้แล้ว กรุณาเข้าสู่ระบบ','auth/invalid-email':'รูปแบบอีเมลไม่ถูกต้อง','auth/weak-password':'รหัสผ่านต้องมีอย่างน้อย 6 ตัวอักษร','auth/user-not-found':'ไม่พบบัญชีนี้','auth/wrong-password':'รหัสผ่านไม่ถูกต้อง','auth/invalid-credential':'อีเมลหรือรหัสผ่านไม่ถูกต้อง','auth/popup-closed-by-user':'ปิดหน้าต่าง Google ก่อนเข้าสู่ระบบสำเร็จ','auth/unauthorized-domain':'โดเมนเกมยังไม่ได้เพิ่มใน Firebase Authorized domains','auth/operation-not-allowed':'ยังไม่ได้เปิดวิธีเข้าสู่ระบบนี้ใน Firebase'})[c]||e?.message||'เกิดข้อผิดพลาด กรุณาลองใหม่';}
 async function onCloudLogin(user){
- cloudUser=user;setAccountUI();$('cloud-state').textContent='กำลังโหลดเซฟ...';
- try{const {data,error}=await cloudClient.from('player_saves').select('game_state').eq('user_id',user.id).maybeSingle();if(error)throw error;
- if(data?.game_state){applyCloudState(data.game_state);$('cloud-state').textContent='โหลด Progress จาก Cloud แล้ว';}
- else{cloudDirty=true;await pushCloudSave();$('cloud-state').textContent='ย้ายเซฟเดิมขึ้น Cloud แล้ว';}
- $('auth-modal').classList.remove('open');
- }catch(e){console.error('Cloud load failed',e);$('cloud-state').textContent='โหลด Cloud ไม่สำเร็จ · เซฟในเครื่องยังอยู่';}
+ cloudUser=user;cloudReady=false;setAccountUI();$('cloud-state').textContent='กำลังโหลด Progress...';
+ try{const ref=cloudClient.collection('player_saves').doc(user.uid),snap=await ref.get();
+  if(snap.exists&&snap.data()?.game_state){applyCloudState(snap.data().game_state);$('cloud-state').textContent='โหลด Progress จาก Cloud แล้ว';}
+  else{cloudReady=true;cloudDirty=true;await pushCloudSave();$('cloud-state').textContent='ย้ายเซฟเดิมจากอุปกรณ์ขึ้น Cloud แล้ว';}
+  cloudReady=true;setAccountUI();$('cloud-modal')?.classList.remove('open');$('auth-modal').classList.remove('open');
+ }catch(e){cloudReady=false;console.error('Firebase load failed',e);$('cloud-state').textContent='โหลด Cloud ไม่สำเร็จ · เซฟในเครื่องยังอยู่';authMessage(firebaseError(e));}
 }
-$('account-open').onclick=()=>{if(cloudUser){if(confirm('ต้องการออกจากระบบหรือไม่?'))cloudClient.auth.signOut();}else{$('auth-modal').classList.add('open');authMessage('');}};
+async function initCloudAuth(){
+ const cfg=window.DEADRUN_FIREBASE||{};
+ if(!cfg.apiKey||!cfg.authDomain||!cfg.projectId||!cfg.appId||!window.firebase){$('cloud-state').textContent='กรุณาตั้งค่า Firebase ก่อนเปิดใช้บัญชี';return;}
+ try{if(!firebase.apps.length)firebase.initializeApp(cfg);cloudClient=firebase.firestore();await firebase.auth().setPersistence(firebase.auth.Auth.Persistence.LOCAL);firebase.auth().onAuthStateChanged(user=>{if(user)onCloudLogin(user);else{cloudUser=null;cloudReady=false;setAccountUI();}});await firebase.auth().getRedirectResult();}
+ catch(e){console.error('Firebase init failed',e);$('cloud-state').textContent='เชื่อมต่อ Firebase ไม่สำเร็จ';}
+}
+$('account-open').onclick=()=>{if(cloudUser){if(confirm('ต้องการออกจากระบบหรือไม่?'))firebase.auth().signOut();}else{$('auth-modal').classList.add('open');authMessage('');}};
 $('auth-close').onclick=()=>$('auth-modal').classList.remove('open');
-$('auth-signup').onclick=async()=>{const email=$('auth-email').value.trim(),password=$('auth-password').value;if(!cloudClient)return authMessage('ระบบบัญชียังไม่ได้ตั้งค่า Cloud');if(password.length<8)return authMessage('รหัสผ่านต้องมีอย่างน้อย 8 ตัวอักษร');authMessage('กำลังสมัครสมาชิก...');const {error}=await cloudClient.auth.signUp({email,password,options:{emailRedirectTo:location.origin}});authMessage(error?error.message:'สมัครสำเร็จ กรุณาตรวจอีเมลเพื่อยืนยันบัญชี');};
-$('auth-signin').onclick=async()=>{const email=$('auth-email').value.trim(),password=$('auth-password').value;if(!cloudClient)return authMessage('ระบบบัญชียังไม่ได้ตั้งค่า Cloud');authMessage('กำลังเข้าสู่ระบบ...');const {error}=await cloudClient.auth.signInWithPassword({email,password});authMessage(error?error.message:'เข้าสู่ระบบสำเร็จ กำลังโหลดเซฟ...');};
-$('auth-google').onclick=async()=>{if(!cloudClient)return authMessage('ระบบบัญชียังไม่ได้ตั้งค่า Cloud');const {error}=await cloudClient.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin}});if(error)authMessage(error.message);};
+$('auth-signup').onclick=async()=>{const email=$('auth-email').value.trim(),password=$('auth-password').value;if(!cloudClient)return authMessage('ระบบบัญชียังไม่ได้ตั้งค่า Firebase');if(password.length<6)return authMessage('รหัสผ่านต้องมีอย่างน้อย 6 ตัวอักษร');authMessage('กำลังสมัครสมาชิก...');try{await firebase.auth().createUserWithEmailAndPassword(email,password);authMessage('สมัครสำเร็จ กำลังสร้าง Cloud Save...');}catch(e){authMessage(firebaseError(e));}};
+$('auth-signin').onclick=async()=>{const email=$('auth-email').value.trim(),password=$('auth-password').value;if(!cloudClient)return authMessage('ระบบบัญชียังไม่ได้ตั้งค่า Firebase');authMessage('กำลังเข้าสู่ระบบ...');try{await firebase.auth().signInWithEmailAndPassword(email,password);authMessage('เข้าสู่ระบบสำเร็จ กำลังโหลด Progress...');}catch(e){authMessage(firebaseError(e));}};
+$('auth-google').onclick=async()=>{if(!cloudClient)return authMessage('ระบบบัญชียังไม่ได้ตั้งค่า Firebase');authMessage('กำลังเชื่อมต่อ Google...');try{const provider=new firebase.auth.GoogleAuthProvider();if(/iPhone|iPad|iPod/i.test(navigator.userAgent))await firebase.auth().signInWithRedirect(provider);else await firebase.auth().signInWithPopup(provider);}catch(e){authMessage(firebaseError(e));}};
+
 
 const maxHp=()=>100+p.lv*8+p.vit*20,dmg=g=>Math.round((9+p.lv+p.atk*3)*GUN[g.g][1]*RAR[g.r][2]),need=()=>p.lv*30,used=()=>p.bag.reduce((a,i)=>a+GUN[i.g][3],0)+p.boxes.reduce(a=>a+2,0),stage=()=>Math.min(9,p.cap/10-1);
 let z=null,t=0,cd=0,walk=80,scroll=0,shot=0,knifeSwing=0,over=0,tab=0,pop=null,loot=[],fieldShop=null,nextShopAt=8500+Math.random()*4000,levelFx=0,damageFlash=0;
