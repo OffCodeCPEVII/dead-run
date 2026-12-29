@@ -64,7 +64,7 @@ nav button{min-height:38px;padding:6px 3px;font-size:12px}
 <div id="panel"></div>
 </main><script>
 const $=i=>document.getElementById(i),x=$('c').getContext('2d'),KEY='deadrun2';x.scale(2,2);
-const IMG={},ASSET_FILES={"player":"assets/player.png.b64","player-pistol":"assets/player-pistol.png","player-smg":"assets/player-smg.png","player-shotgun":"assets/player-shotgun.png","player-rifle":"assets/player-rifle.png","idle":"assets/idle.png.b64","w0":"assets/w0.png.b64","w2":"assets/w2.png.b64","w3":"assets/w3.png.b64","shoot":"assets/shoot.png.b64","down":"assets/down.png.b64","common":"assets/common.png.b64","fast":"assets/fast.png.b64","heavy":"assets/heavy.png.b64","armor":"assets/armor.png.b64","b1":"assets/b1.png.b64","b2":"assets/b2.png.b64","b3":"assets/b3.png.b64","b4":"assets/b4.png.b64","bg0":"assets/bg0.jpg.b64","bg1":"assets/bg1.jpg.b64","bg2":"assets/bg2.jpg.b64","bg3":"assets/bg3.jpg.b64","bg4":"assets/bg4.jpg.b64","bg5":"assets/bg5.jpg.b64","bg6":"assets/bg6.jpg.b64","bg7":"assets/bg7.jpg.b64","bg8":"assets/bg8.jpg.b64","bg9":"assets/bg9.jpg.b64","g0":"assets/g0.jpg.b64","g1":"assets/g1.jpg.b64","g2":"assets/g2.jpg.b64","g3":"assets/g3.jpg.b64","shop":"assets/merchant-scene.jpg","zombies":"assets/IMG_0995.png"};
+const IMG={},ASSET_FILES={"player":"assets/player.png.b64","player-pistol":"assets/player-pistol.png","player-smg":"assets/player-smg.png","player-shotgun":"assets/player-shotgun.png","player-rifle":"assets/player-rifle.png","player-knife":"assets/player-knife.png","idle":"assets/idle.png.b64","w0":"assets/w0.png.b64","w2":"assets/w2.png.b64","w3":"assets/w3.png.b64","shoot":"assets/shoot.png.b64","down":"assets/down.png.b64","common":"assets/common.png.b64","fast":"assets/fast.png.b64","heavy":"assets/heavy.png.b64","armor":"assets/armor.png.b64","b1":"assets/b1.png.b64","b2":"assets/b2.png.b64","b3":"assets/b3.png.b64","b4":"assets/b4.png.b64","bg0":"assets/bg0.jpg.b64","bg1":"assets/bg1.jpg.b64","bg2":"assets/bg2.jpg.b64","bg3":"assets/bg3.jpg.b64","bg4":"assets/bg4.jpg.b64","bg5":"assets/bg5.jpg.b64","bg6":"assets/bg6.jpg.b64","bg7":"assets/bg7.jpg.b64","bg8":"assets/bg8.jpg.b64","bg9":"assets/bg9.jpg.b64","g0":"assets/g0.jpg.b64","g1":"assets/g1.jpg.b64","g2":"assets/g2.jpg.b64","g3":"assets/g3.jpg.b64","shop":"assets/merchant-scene.jpg","zombies":"assets/IMG_0995.png"};
 for(const[k,path]of Object.entries(ASSET_FILES)){const im=new Image();IMG[k]=im;fetch(path).then(r=>{if(!r.ok)throw Error('Asset '+path);if(path.endsWith('.png'))return r.blob().then(blob=>({blob}));return r.text().then(b64=>({b64}));}).then(v=>{im.src=v.blob?URL.createObjectURL(v.blob):'data:image/'+(path.endsWith('.jpg.b64')?'jpeg':'png')+';base64,'+v.b64.trim()}).catch(e=>console.warn('Failed to load',path,e));}
 const STAGE=['เมืองร้าง','สถานีรถไฟใต้ดิน','โรงงาน','โรงพยาบาลกักกัน','ห้างสรรพสินค้า','ท่าเรือ','ฐานบนภูเขา','ห้องแล็บ','ฐานใต้ดิน','แกนกลาง'];
 const GUN=[['ปืนพก',1,34,1,'pistol'],['ปืนกลมือ',.6,16,2,'smg'],['ลูกซอง',2.2,60,3,'shotgun'],['ไรเฟิล',1.1,24,3,'rifle']],RAR=[['ทั่วไป','#999',1],['ไม่ธรรมดา','#3b4',1.25],['หายาก','#38f',1.6],['เอปิก','#a4e',2]];
@@ -75,7 +75,7 @@ if(p.med>0){p.meds.firstaid=Math.min(10,(p.meds.firstaid||0)+p.med);p.med=0;}
 p.weaponMode=p.weaponMode==='knife'?'knife':'gun';p.materials={powder:Math.max(0,p.materials?.powder||0)};
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(p))}catch(e){}};
 const maxHp=()=>100+p.lv*8+p.vit*20,dmg=g=>Math.round((9+p.lv+p.atk*3)*GUN[g.g][1]*RAR[g.r][2]),need=()=>p.lv*30,used=()=>p.bag.reduce((a,i)=>a+GUN[i.g][3],0)+p.boxes.reduce(a=>a+2,0),stage=()=>Math.min(9,p.cap/10-1);
-let z=null,t=0,cd=0,walk=80,scroll=0,shot=0,over=0,tab=0,pop=null,loot=[],fieldShop=null,nextShopAt=8500+Math.random()*4000,levelFx=0,damageFlash=0;
+let z=null,t=0,cd=0,walk=80,scroll=0,shot=0,knifeSwing=0,over=0,tab=0,pop=null,loot=[],fieldShop=null,nextShopAt=8500+Math.random()*4000,levelFx=0,damageFlash=0;
 const say=m=>$('log').textContent=m;
 function gearName(k){return ({vest:'เสื้อเกราะ',helmet:'หมวก',boots:'รองเท้า',gloves:'ถุงมือ'})[k]||k}
 function spawn(boss){
@@ -140,7 +140,7 @@ function die(){const b=z.boss,dx=z.x;z=null;walk=80;p.xp+=b?150:14+p.lv;p.scrap+
  let gained=0;while(p.lv<p.cap&&p.xp>=need()){p.xp-=need();p.lv++;p.pts++;p.hp=maxHp();gained++;}if(gained){levelFx=150;say('LEVEL UP! เลเวล '+p.lv+' · ได้แต้มอัปเกรด '+gained);}
  if(p.lv>=p.cap)p.xp=Math.min(p.xp,need());save();ui()}
 function step(){
- t++;shot--;if(levelFx>0)levelFx--;if(damageFlash>0)damageFlash--;if(pop&&--pop.n<0)pop=null;
+ t++;shot--;if(knifeSwing>0)knifeSwing--;if(levelFx>0)levelFx--;if(damageFlash>0)damageFlash--;if(pop&&--pop.n<0)pop=null;
  if(fieldShop)return;
  if(!over&&!z&&t>=nextShopAt){const tier=Math.min(3,Math.floor((p.lv-1)/5),Math.floor(stage()/2)+1);const guns=[0,1,2,3].filter(g=>g===0||p.lv>=[0,4,7,6][g]);const g=guns[Math.random()*guns.length|0],rar=Math.min(tier,Math.random()<.12?tier:Math.max(0,tier-1));const ak=GUN[g][4],amount={pistol:12,smg:24,shotgun:4,rifle:10}[ak];fieldShop={gun:{g,r:rar},ammo:[{type:ak,qty:amount},{type:'pistol',qty:12}],prices:{gun:Math.round(45+g*18+rar*38+p.lv*3),ammo:Math.round(10+p.lv*1.5)}};fieldShop.ammo=fieldShop.ammo.filter((v,i,a)=>a.findIndex(q=>q.type===v.type)===i);tab=4;$('shop-alert').classList.add('show');ui();say('พบพ่อค้าลึกลับ! ร้านค้าริมทางเปิดให้บริการ');return;}
 
@@ -188,7 +188,7 @@ function step(){
   if(z.x<218&&--cd<=0){
    const ak=GUN[p.gun.g][4],loaded=p.mag[ak]||0;
    if(p.weaponMode==='knife'){
-    cd=42;shot=0;const knife=Math.max(5,Math.round((9+p.lv+p.atk*3)*.72));
+    cd=42;shot=0;knifeSwing=14;const knife=Math.max(5,Math.round((9+p.lv+p.atk*3)*.72));
     z.hp-=knife;z.hit=7;pop={n:22,v:knife,x:z.x,c:false};z.x+=z.boss?1.4:3;
     if(z.hp<=0)die();
    }else if(loaded>0){
@@ -198,7 +198,7 @@ function step(){
     if(z.hp<=0)die();
    }else if(!autoSelectAmmoGun()){
     // No compatible ammunition in any owned firearm: fall back to the knife.
-    cd=38;shot=0;const knife=Math.max(3,Math.round(7+p.lv*.8));
+    cd=38;shot=0;knifeSwing=14;const knife=Math.max(3,Math.round(7+p.lv*.8));
     z.hp-=knife;z.hit=6;pop={n:22,v:knife,x:z.x,c:false};z.x+=z.boss?1:2.5;
     say('กระสุนทุกชนิดหมดแล้ว · ใช้มีดต่อสู้');
     if(z.hp<=0)die();
@@ -206,7 +206,7 @@ function step(){
   }
   if(p.hp<=0){p.hp=0;over=150;z=null;say('คุณล้มลง กำลังฟื้นตัว')}
  }
-}function pic(k,X,h,y=186){const i=IMG[k];if(i&&i.width){x.save();x.imageSmoothingEnabled=false;x.drawImage(i,X,y-h,i.width*h/i.height,h);x.restore()}}function playerFrame(X=35,h=62,y=186){const weapon=p.weaponMode==='knife'?'player':('player-'+GUN[p.gun.g][4]);const im=IMG[weapon]&&IMG[weapon].width?IMG[weapon]:IMG.player;if(!im||!im.width)return false;const fw=im.width/4,fh=im.height,frame=shot>0&&p.weaponMode!=='knife'?2:Math.floor(t/7)%2;x.save();x.imageSmoothingEnabled=false;x.drawImage(im,frame*fw,0,fw,fh,X,y-h,52,h);x.restore();return true;}
+}function pic(k,X,h,y=186){const i=IMG[k];if(i&&i.width){x.save();x.imageSmoothingEnabled=false;x.drawImage(i,X,y-h,i.width*h/i.height,h);x.restore()}}function playerFrame(X=35,h=62,y=186){const knife=p.weaponMode==='knife',weapon=knife?'player-knife':'player-'+GUN[p.gun.g][4],im=IMG[weapon];if(knife&&(!im||!im.width))return true;if(!im||!im.width)return false;const fw=im.width/4,fh=im.height,frame=knife?(knifeSwing>10?1:knifeSwing>0?2:(Math.floor(t/10)%2?3:0)):(shot>0?2:Math.floor(t/7)%2);x.save();x.imageSmoothingEnabled=false;x.drawImage(im,frame*fw,0,fw,fh,X,y-h,52,h);x.restore();return true;}
 function scrubChecker(im){try{const c=document.createElement('canvas'),cx=c.getContext('2d',{willReadFrequently:true});c.width=im.width;c.height=im.height;cx.drawImage(im,0,0);const d=cx.getImageData(0,0,c.width,c.height),a=d.data,w=c.width,h=c.height,seen=new Uint8Array(w*h),q=new Int32Array(w*h);let head=0,tail=0;function add(i){if(i<0||i>=w*h||seen[i])return;const p=i*4,r=a[p],g=a[p+1],b=a[p+2],lo=Math.min(r,g,b),hi=Math.max(r,g,b),avg=(r+g+b)/3;/* Only flood-fill neutral, bright/medium background pixels connected to the image edge; keep dark outlines and colored zombie pixels intact. */if(hi-lo>34||avg<72)return;seen[i]=1;q[tail++]=i}for(let xx=0;xx<w;xx++){add(xx);add((h-1)*w+xx)}for(let yy=0;yy<h;yy++){add(yy*w);add(yy*w+w-1)}while(head<tail){const i=q[head++];a[i*4+3]=0;const xx=i%w,yy=(i/w)|0;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dy)continue;const nx=xx+dx,ny=yy+dy;if(nx>=0&&nx<w&&ny>=0&&ny<h)add(ny*w+nx)}}cx.putImageData(d,0,0);return c}catch(e){return im}}
 for(const k of ['idle','w0','w2','w3','shoot','down','common','fast','heavy','armor','zombies','b1','b2','b3','b4','g0','g1','g2','g3'])IMG[k].onload=()=>{IMG[k]=scrubChecker(IMG[k])};
 function drawZombieSprite(kind,X,h,y=186){
@@ -286,7 +286,7 @@ function draw(){
  else if(!playerFrame(35,62))pic(['w0','w2','w3','w2'][(t/5|0)%4],35,62);
  // Always draw the equipped weapon over the hand, including when the player sprite sheet is loaded.
  // The muzzle is therefore anchored to the weapon, not the character's face.
- if(!over&&p.weaponMode==='knife')drawHeldWeapon();
+ 
  // Enemy sprite art faces left and advances toward player.
  if(z){
   const h=z.boss?86:z.kind==='fast'?55:z.kind==='heavy'?68:z.kind==='armor'?66:58;
