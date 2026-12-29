@@ -22,7 +22,7 @@ h1{font-size:clamp(30px,8vw,42px);letter-spacing:1px;text-shadow:0 2px 18px #c21
 h1:after{content:'  ☣';font:700 18px system-ui;color:#e42c38}
 #hud{background:linear-gradient(135deg,#211c24,#111219);border:1px solid #6d333c;border-left:4px solid #e52a37;border-radius:10px;padding:12px;margin-bottom:10px;box-shadow:0 8px 24px #0009;font-size:13px;line-height:1.65}
 #hud b{color:#ffd34e;font-size:16px}.bar{height:10px;background:#302c34;border:1px solid #62545b;border-radius:20px;overflow:hidden;margin:6px 0}.bar i{background:linear-gradient(90deg,#8b101d,#ff4650);box-shadow:0 0 10px #f33}
-canvas{width:100%;height:auto;aspect-ratio:480/440;object-fit:contain;border:1px solid #91414a;border-radius:10px;background:#09090d;box-shadow:0 8px 24px #000b}
+canvas{width:100%;height:auto;aspect-ratio:480/440;object-fit:contain;border:1px solid #91414a;border-radius:10px;background:#09090d;box-shadow:0 8px 24px #000b}#game-wrap{position:relative;width:100%}#quick-switch{position:absolute;left:8px;right:8px;bottom:8px;display:flex;gap:5px;overflow-x:auto;z-index:5;padding:4px;border-radius:9px;background:#080b10dd;border:1px solid #8a535d66}#quick-switch button{flex:1 0 0;min-width:0;min-height:32px;padding:3px 5px;border-radius:6px;border:1px solid #68545a;background:#171923ef;color:#eee;font-size:10px;line-height:1.15;white-space:nowrap}#quick-switch button.active{background:linear-gradient(180deg,#b92735,#64141f);border-color:#ff8991}#quick-switch button.knife{flex:0 0 48px;color:#ffd58a}#quick-switch small{display:block;font-size:9px;color:#c9c1c5;margin-top:2px}
 #log{min-height:20px;margin:7px 2px;color:#ffce75;font-size:12px}
 nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:10px 0}
 nav button,button{min-height:43px;background:linear-gradient(180deg,#30232b,#17151c);color:#f5eeee;border:1px solid #75505a;border-radius:7px;font-size:13px;font-weight:750;padding:8px 6px;box-shadow:inset 0 1px #ffffff12,0 3px 8px #0007}
@@ -58,7 +58,7 @@ nav button{min-height:38px;padding:6px 3px;font-size:12px}
 @media(max-height:700px){#panel{max-height:72dvh}}
 </style></head><body><main>
 <h1>DEAD <b>RUN</b></h1><div id="hud"></div><div id="shop-alert" role="status" aria-live="assertive"><div class="vendor">☠️</div><div><strong>พบพ่อค้าลึกลับ!</strong><small>ร้านค้าริมทางเปิดแล้ว มีอาวุธและกระสุนจำหน่าย</small></div><button id="shop-open">เข้าร้าน</button></div>
-<canvas id="c" width="480" height="440" aria-label="ฉากต่อสู้"></canvas>
+<div id="game-wrap"><canvas id="c" width="480" height="440" aria-label="ฉากต่อสู้"></canvas><div id="quick-switch" aria-label="เปลี่ยนอาวุธด่วน"></div></div>
 <p id="log" aria-live="polite"></p>
 <nav><button data-t="0">⚔ ต่อสู้</button><button data-t="1">▦ กระเป๋า</button><button data-t="2">▣ อาวุธ</button><button data-t="3">♜ อุปกรณ์</button><button data-t="4">♧ ร้านค้า</button><button data-t="5">✦ อัปเกรด</button><button data-t="6">⚒ คราฟกระสุน</button><button id="boss-nav" data-a="bossnav" disabled>☠ ท้าทายบอส</button></nav>
 <div id="panel"></div>
@@ -206,25 +206,19 @@ function step(){
   }
   if(p.hp<=0){p.hp=0;over=150;z=null;say('คุณล้มลง กำลังฟื้นตัว')}
  }
-}function pic(k,X,h,y=186){const i=IMG[k];if(i&&i.width){x.save();x.imageSmoothingEnabled=false;x.drawImage(i,X,y-h,i.width*h/i.height,h);x.restore()}}function playerFrame(X=35,h=62,y=186){
+}function pic(k,X,h,y=186){const i=IMG[k];if(i&&i.width){x.save();x.imageSmoothingEnabled=false;x.drawImage(i,X,y-h,i.width*h/i.height,h);x.restore()}}function playerFrame(X=35,h=68,y=186){
  const knife=p.weaponMode==='knife',im=IMG['combat-v3'];
  if(over){pic('down',X,h,y);return true;}
  if(!im||!im.width)return false;
- let frame=0,row=0;
- if(knife){
-  if(knifeSwing>0){const progress=(20-knifeSwing)/20;frame=3+Math.min(5,Math.floor(progress*6));}
-  else if(z)frame=Math.floor(t/10)%3;
-  row=2+Math.floor(frame/5);
- }else{
-  if(shot>0)frame=5+Math.min(4,Math.floor((9-shot)/2));
-  else if(z)frame=2+Math.floor(t/14)%3;
-  else frame=2;
-  row=Math.floor(frame/5);
- }
- const col=frame%5,fw=im.width/5,fh=im.height/4;
- x.save();x.imageSmoothingEnabled=false;
- x.drawImage(im,col*fw,row*fh,fw,fh,X,y-h,52,h);
- x.restore();return true;
+ // Atlas: 5 columns x 4 rows (idle/walk, firearm, knife idle, knife combo).
+ const fw=im.width/5,fh=im.height/4;
+ let col=0,row=0;
+ if(knife){if(knifeSwing>0){col=Math.min(4,Math.floor(((20-knifeSwing)/20)*5));row=3;}else{col=z?(Math.floor(t/10)%2):0;row=2;}}
+ else if(shot>0){col=Math.min(4,Math.floor((9-shot)/2));row=1;}
+ else{col=z?(Math.floor(t/9)%5):0;row=0;}
+ // Preserve the complete sprite cell ratio so the legs stay inside the frame.
+ const drawH=h,drawW=drawH*(fw/fh);
+ x.save();x.imageSmoothingEnabled=false;x.drawImage(im,col*fw,row*fh,fw,fh,X,y-drawH,drawW,drawH);x.restore();return true;
 }
 function scrubChecker(im){try{const c=document.createElement('canvas'),cx=c.getContext('2d',{willReadFrequently:true});c.width=im.width;c.height=im.height;cx.drawImage(im,0,0);const d=cx.getImageData(0,0,c.width,c.height),a=d.data,w=c.width,h=c.height,seen=new Uint8Array(w*h),q=new Int32Array(w*h);let head=0,tail=0;function add(i){if(i<0||i>=w*h||seen[i])return;const p=i*4,r=a[p],g=a[p+1],b=a[p+2],lo=Math.min(r,g,b),hi=Math.max(r,g,b),avg=(r+g+b)/3;/* Only flood-fill neutral, bright/medium background pixels connected to the image edge; keep dark outlines and colored zombie pixels intact. */if(hi-lo>34||avg<72)return;seen[i]=1;q[tail++]=i}for(let xx=0;xx<w;xx++){add(xx);add((h-1)*w+xx)}for(let yy=0;yy<h;yy++){add(yy*w);add(yy*w+w-1)}while(head<tail){const i=q[head++];a[i*4+3]=0;const xx=i%w,yy=(i/w)|0;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dy)continue;const nx=xx+dx,ny=yy+dy;if(nx>=0&&nx<w&&ny>=0&&ny<h)add(ny*w+nx)}}cx.putImageData(d,0,0);return c}catch(e){return im}}
 for(const k of ['idle','w0','w2','w3','shoot','down','common','fast','heavy','armor','zombies','b1','b2','b3','b4','g0','g1','g2','g3'])IMG[k].onload=()=>{IMG[k]=scrubChecker(IMG[k])};
@@ -351,12 +345,18 @@ function draw(){
 function hud(){$('hud').innerHTML=`<b>OFFCODE · SURVIVOR</b> <span style="float:right;color:#e9b64c">STAGE ${stage()+1}</span><br>${STAGE[stage()]} · <b>Lv.${p.lv}/${p.cap}</b><div class=bar><i style="width:${Math.max(0,p.hp/maxHp()*100)}%"></i></div>❤️ ${Math.ceil(p.hp)}/${maxHp()}　✦ EXP ${p.xp}/${need()}<br>⚙ Scrap ${p.scrap}　💉 ${p.med||0}　🔫 ${GUN[p.gun.g][0]} · ${p.mag[GUN[p.gun.g][4]]||0}/${p.ammo[GUN[p.gun.g][4]]||0}`}
 const btn=(a,label,off)=>`<button data-a="${a}" ${off?'disabled':''}>${label}</button>`;
 const row=(g,extra)=>`<div class=row style="border-color:${RAR[g.r][1]}"><img alt="" src="${IMG['g'+g.g].src}"><span>${GUN[g.g][0]} ${RAR[g.r][0]}<br>ดาเมจ ${dmg(g)} · ใช้ ${GUN[g.g][3]} ช่อง</span>${extra}</div>`;
-let sig='';
-function ui(){
+let sig='',quickSig='';
+function renderQuickSwitch(){
+ const el=$('quick-switch');if(!el)return;
+ const guns=[{g:p.gun,idx:'current'}].concat(p.bag.map((g,i)=>({g,idx:String(i)})));
+ const signature=[p.weaponMode,p.gun.g,p.gun.r,...p.bag.map(g=>g.g+':'+g.r),JSON.stringify(p.mag),JSON.stringify(p.ammo)].join('|');if(signature===quickSig)return;quickSig=signature;
+ el.innerHTML=guns.map((v,i)=>{const kind=GUN[v.g.g][4];return '<button type="button" data-quick="'+v.idx+'" class="'+(v.idx==='current'&&p.weaponMode==='gun'?'active':'')+'"><b>'+(i+1)+' · '+GUN[v.g.g][0]+'</b><small>'+(p.mag[kind]||0)+'/'+(p.ammo[kind]||0)+'</small></button>';}).join('')+'<button type="button" data-quick="knife" class="knife '+(p.weaponMode==='knife'?'active':'')+'">🔪<small>มีด</small></button>';
+}
+function ui(){renderQuickSwitch();
  if(tab===0)document.body.classList.remove('menu-open');else document.body.classList.add('menu-open');
  const boss=p.lv>=p.cap&&!z&&!over;
  const bossNav=$('boss-nav');if(bossNav){bossNav.disabled=!boss;bossNav.textContent=boss?'☠ ท้าทายบอส!':'☠ ท้าทายบอส · Lv.'+p.cap;}
- const sigNow=[boss,tab,p.weaponMode,p.materials.powder,p.med,p.pts,p.scrap,p.lv,p.hp,p.gun.g,p.gun.r,p.slots,p.bag.length,p.boxes.length,p.gearBag.length,JSON.stringify(p.gear),z?z.hp:0,JSON.stringify(p.mag),JSON.stringify(p.ammo),JSON.stringify(p.meds)].join();
+ const sigNow=[boss,tab,p.weaponMode,p.materials.powder,p.med,p.pts,p.scrap,p.lv,p.hp,p.gun.g,p.gun.r,p.slots,p.bag.map(g=>g.g+":"+g.r).join("|"),p.boxes.length,p.gearBag.length,JSON.stringify(p.gear),z?z.hp:0,JSON.stringify(p.mag),JSON.stringify(p.ammo),JSON.stringify(p.meds)].join();
  if(sigNow===sig)return;sig=sigNow;
  const head=(a,b)=>`<h2>${a} <small>${b||''}</small><button class="panel-close" data-a="closepanel" aria-label="ปิดเมนู">×</button></h2>`;
  const tiles=(arr)=>`<div class="itemgrid">${arr.map(v=>`<div class="itemtile"><b>${v[0]}</b>${v[1]}<div class="muted">${v[2]||''}</div></div>`).join('')}</div>`;
@@ -371,6 +371,7 @@ function ui(){
 }
 document.querySelector('nav').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.a==='bossnav'){if(p.lv>=p.cap&&!z&&!over){spawn(true);say('บอสปรากฏตัว!');save();sig='';ui()}return;}const v=b.dataset.t;if(v!=null){tab=+v;document.body.classList.add('menu-open');ui()}};
 $('shop-open').onclick=()=>{tab=4;document.body.classList.add('menu-open');ui();};
+$('quick-switch').onclick=e=>{const b=e.target.closest('button[data-quick]');if(!b)return;const key=b.dataset.quick;if(key==='knife'){p.weaponMode='knife';shot=0;cd=0;knifeSwing=0;say('เปลี่ยนเป็นมีด · พร้อมโจมตีระยะประชิด');}else{const idx=key==='current'?-1:Number(key);if(idx>=0&&p.bag[idx]){const old=p.gun;p.gun=p.bag[idx];p.bag[idx]=old;}p.weaponMode='gun';shot=0;cd=0;const k=GUN[p.gun.g][4];say('สลับเป็น '+GUN[p.gun.g][0]+' · '+(p.mag[k]||0)+'/'+(p.ammo[k]||0));}save();sig='';quickSig='';ui();};
 $('panel').onclick=e=>{const b=e.target.closest('button');if(!b)return;const[a,i]=b.dataset.a.split(':');
  if(a==='closepanel'){document.body.classList.remove('menu-open');tab=0;sig='';ui();return;}
  if(a=='fieldleave'&&fieldShop){document.body.classList.remove('menu-open');fieldShop=null;$('shop-alert').classList.remove('show');tab=0;walk=100;nextShopAt=t+9000+Math.random()*5000;say('ออกจากร้านค้าแล้ว เดินทางต่อ');}
