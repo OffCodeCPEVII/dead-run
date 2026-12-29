@@ -161,7 +161,7 @@ function step(){
  if(over){if(--over===0){p.hp=maxHp();walk=65}return}
  if(!z){if(--walk<=0)spawn()}
  else{
-  z.hit=Math.max(0,z.hit-1);
+  z.anim=(z.anim||0)+1;z.hit=Math.max(0,z.hit-1);
   if(z.x>88)z.x-=z.sp;
   else if(--z.cd<=0){z.cd=z.boss?52:68;const defense=Object.values(p.gear).reduce((n,g)=>n+(g?.def||0),0);const reduced=Math.max(1,Math.round(z.atk*(1-Math.min(.6,defense*.012))));p.hp-=reduced;z.attack=12}
   else z.attack=Math.max(0,z.attack-1);
