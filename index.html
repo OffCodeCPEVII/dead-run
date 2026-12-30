@@ -378,19 +378,19 @@ function draw(){
 }
 function hud(){$('hud').innerHTML=`<b>OFFCODE · SURVIVOR</b> <span style="float:right;color:#e9b64c">STAGE ${stage()+1}</span><br>${STAGE[stage()]} · <b>Lv.${p.lv}/${p.cap}</b><div class=bar><i style="width:${Math.max(0,p.hp/maxHp()*100)}%"></i></div>❤️ ${Math.ceil(p.hp)}/${maxHp()}　✦ EXP ${p.xp}/${need()}<br>⚙ Scrap ${p.scrap}　💉 ${p.med||0}　🔫 ${GUN[p.gun.g][0]} · ${p.mag[GUN[p.gun.g][4]]||0}/${p.ammo[GUN[p.gun.g][4]]||0}`}
 const btn=(a,label,off)=>`<button data-a="${a}" ${off?'disabled':''}>${label}</button>`;
-const row=(g,extra)=>`<div class=row style="border-color:${RAR[g.r][1]}"><img alt="" src="${IMG['g'+g.g].src}"><span>${GUN[g.g][0]} ${RAR[g.r][0]}<br>ดาเมจ ${dmg(g)} · ใช้ ${GUN[g.g][3]} ช่อง</span>${extra}</div>`;
+const row=(g,extra)=>`<div class=row style="border-color:${RAR[g.r][1]}"><img alt="" src="${IMG['g'+g.g].src}"><span>${GUN[g.g][0]} ${RAR[g.r][0]}<br>ดาเมจ ${dmg(g)} · แม็ก ${weaponMagazine(g)} · ใช้ ${GUN[g.g][3]} ช่อง<br><small>${weaponAffixText(g)}</small></span>${extra}</div>`;
 let sig='',quickSig='';
 function renderQuickSwitch(){
  const el=$('quick-switch');if(!el)return;
  const guns=[{g:p.gun,idx:'current'}].concat(p.bag.map((g,i)=>({g,idx:String(i)})));
- const signature=[p.weaponMode,p.gun.g,p.gun.r,...p.bag.map(g=>g.g+':'+g.r),JSON.stringify(p.mag),JSON.stringify(p.ammo)].join('|');if(signature===quickSig)return;quickSig=signature;
+ const signature=[p.weaponMode,JSON.stringify(p.gun),...p.bag.map(g=>JSON.stringify(g)),JSON.stringify(p.mag),JSON.stringify(p.ammo)].join('|');if(signature===quickSig)return;quickSig=signature;
  el.innerHTML=guns.map((v,i)=>{const kind=GUN[v.g.g][4];return '<button type="button" data-quick="'+v.idx+'" class="'+(v.idx==='current'&&p.weaponMode==='gun'?'active':'')+'"><b>'+(i+1)+' · '+GUN[v.g.g][0]+'</b><small>'+(p.mag[kind]||0)+'/'+(p.ammo[kind]||0)+'</small></button>';}).join('')+'<button type="button" data-quick="knife" class="knife '+(p.weaponMode==='knife'?'active':'')+'">🔪<small>มีด</small></button>';
 }
 function ui(){renderQuickSwitch();
  if(tab===0)document.body.classList.remove('menu-open');else document.body.classList.add('menu-open');
  const boss=p.lv>=p.cap&&!z&&!over;
  const bossNav=$('boss-nav');if(bossNav){bossNav.disabled=!boss;bossNav.textContent=boss?'☠ ท้าทายบอส!':'☠ ท้าทายบอส · Lv.'+p.cap;}
- const sigNow=[boss,tab,p.weaponMode,p.materials.powder,p.med,p.pts,p.scrap,p.lv,p.hp,p.gun.g,p.gun.r,p.slots,p.bag.map(g=>g.g+":"+g.r).join("|"),p.boxes.length,p.gearBag.length,JSON.stringify(p.gear),z?z.hp:0,JSON.stringify(p.mag),JSON.stringify(p.ammo),JSON.stringify(p.meds)].join();
+ const sigNow=[boss,tab,p.weaponMode,p.materials.powder,p.med,p.pts,p.scrap,p.lv,p.hp,p.gun.g,p.gun.r,p.slots,p.bag.map(g=>JSON.stringify(g)).join("|")+"|"+JSON.stringify(p.gun),p.boxes.length,p.gearBag.length,JSON.stringify(p.gear),z?z.hp:0,JSON.stringify(p.mag),JSON.stringify(p.ammo),JSON.stringify(p.meds)].join();
  if(sigNow===sig)return;sig=sigNow;
  const head=(a,b)=>`<h2>${a} <small>${b||''}</small><button class="panel-close" data-a="closepanel" aria-label="ปิดเมนู">×</button></h2>`;
  const tiles=(arr)=>`<div class="itemgrid">${arr.map(v=>`<div class="itemtile"><b>${v[0]}</b>${v[1]}<div class="muted">${v[2]||''}</div></div>`).join('')}</div>`;
