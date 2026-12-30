@@ -427,7 +427,7 @@ function draw(){
 }
 function hud(){$('hud').innerHTML=`<b>OFFCODE · SURVIVOR</b> <span style="float:right;color:#e9b64c">STAGE ${stage()+1}</span><br>${STAGE[p.mapIndex??stage()]} · MAP ${p.mapDifficulty||1}/5 · <b>Lv.${p.lv}/${p.cap}</b><div class=bar><i style="width:${Math.max(0,p.hp/maxHp()*100)}%"></i></div>❤️ ${Math.ceil(p.hp)}/${maxHp()}　✦ EXP ${p.xp}/${need()}<br>⚙ Scrap ${p.scrap}　💉 ${p.med||0}　🔫 ${GUN[p.gun.g][0]} · ${p.mag[GUN[p.gun.g][4]]||0}/${p.ammo[GUN[p.gun.g][4]]||0}`}
 const btn=(a,label,off)=>`<button data-a="${a}" ${off?'disabled':''}>${label}</button>`;
-const row=(g,extra)=>`<div class=row style="border-color:${RAR[g.r][1]};box-shadow:inset 0 0 16px ${RAR[g.r][1]}22"><img alt="${GUN[g.g][0]} ${RAR[g.r][0]}" loading="lazy" src="${weaponImage(g)}" onerror="this.onerror=null;this.src='assets/g'+${g.g}+'.jpg.b64'"><span>${GUN[g.g][0]} ${RAR[g.r][0]}<br>ดาเมจ ${dmg(g)} · แม็ก ${weaponMagazine(g)} · ใช้ ${GUN[g.g][3]} ช่อง<br><small>${weaponAffixText(g)}</small></span>${extra}</div>`;
+const row=(g,extra)=>`<div class=row style="border-color:${RAR[g.r][1]};box-shadow:inset 0 0 16px ${RAR[g.r][1]}22"><img alt="${GUN[g.g][0]} ${RAR[g.r][0]}" loading="lazy" src="${weaponImage(g)}" onerror="this.onerror=null;this.src=IMG['g'+${g.g}].src"><span>${GUN[g.g][0]} ${RAR[g.r][0]}<br>ดาเมจ ${dmg(g)} · แม็ก ${weaponMagazine(g)} · ใช้ ${GUN[g.g][3]} ช่อง<br><small>${weaponAffixText(g)}</small></span>${extra}</div>`;
 let sig='',quickSig='';
 function renderQuickSwitch(){
  const el=$('quick-switch');if(!el)return;
