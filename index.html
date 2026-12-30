@@ -473,7 +473,8 @@ $('panel').onclick=e=>{const b=e.target.closest('button');if(!b)return;const[a,i
  if(a=='scrapgear'){const g=p.gearBag[+i];if(g){p.scrap+=5*g.rank;p.gearBag.splice(+i,1);say('ย่อยอุปกรณ์ ได้ Scrap '+(5*g.rank))}}
  if(a=='eq'){const n=p.bag[i];if(used()-GUN[n.g][3]+GUN[p.gun.g][3]>p.slots)return say('กระเป๋าไม่พอเก็บปืนเดิม');p.bag[i]=p.gun;p.gun=n}
  if(a=='sc'){p.scrap+=5*(p.bag[i].r+1);p.bag.splice(i,1)}
- if(a=='atk'||a=='vit'){if(p.pts>0){p.pts--;p[a]++;}}\n if(a==='skill'&&i){const sk=SKILLS.find(v=>v.id===i);if(sk&&p.skillPts>0&&skillLv(i)<5){p.skillPts--;p.skills[i]=skillLv(i)+1;say('อัปสกิล '+sk.name+' เป็นระดับ '+p.skills[i]+'/5 สำเร็จ');}}
+ if(a=='atk'||a=='vit'){if(p.pts>0){p.pts--;p[a]++;}}
+ if(a==='skill'&&i){const sk=SKILLS.find(v=>v.id===i);if(sk&&p.skillPts>0&&skillLv(i)<5){p.skillPts--;p.skills[i]=skillLv(i)+1;say('อัปสกิล '+sk.name+' เป็นระดับ '+p.skills[i]+'/5 สำเร็จ');}}
  if(a=='buy'&&p.scrap>=20&&(p.meds.firstaid||0)<10){p.scrap-=20;p.meds.firstaid=(p.meds.firstaid||0)+1}
  if(a=='slot'){const upgradeCount=Math.max(0,Math.floor((p.slots-12)/3)),cost=100+upgradeCount*50;if(p.scrap>=cost){p.scrap-=cost;p.slots+=3;say('ขยายกระเป๋า +3 ช่อง สำเร็จ · ความจุใหม่ '+p.slots+' ช่อง · อัปเกรดครั้งถัดไป '+(cost+50)+' Scrap');}else say('Scrap ไม่เพียงพอ · ต้องใช้ '+cost+' Scrap เพื่อขยายกระเป๋า');}
  save();sig='';ui()};
