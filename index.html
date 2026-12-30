@@ -70,7 +70,13 @@ const IMG={},ASSET_FILES={"combat-v3":"assets/dead-run-combat-v3.png","common":"
 for(const[k,path]of Object.entries(ASSET_FILES)){const im=new Image();IMG[k]=im;fetch(path).then(r=>{if(!r.ok)throw Error('Asset '+path);if(/\.(png|webp)$/.test(path))return r.blob().then(blob=>({blob}));return r.text().then(b64=>({b64}));}).then(v=>{im.src=v.blob?URL.createObjectURL(v.blob):'data:image/'+(path.includes('.webp')?'webp':path.endsWith('.jpg.b64')?'jpeg':'png')+';base64,'+v.b64.trim()}).catch(e=>console.warn('Failed to load',path,e));}
 const STAGE=['เมืองร้าง','สถานีรถไฟใต้ดิน','โรงงาน','โรงพยาบาลกักกัน','ห้างสรรพสินค้า','ท่าเรือ','ฐานบนภูเขา','ห้องแล็บ','ฐานใต้ดิน','แกนกลาง'];
 const GUN=[['ปืนพก',1,34,1,'pistol'],['ปืนกลมือ',.6,16,2,'smg'],['ลูกซอง',2.2,60,3,'shotgun'],['ไรเฟิล',1.1,24,3,'rifle']],RAR=[['ทั่วไป','#999',1],['ไม่ธรรมดา','#3b4',1.25],['หายาก','#38f',1.6],['เอปิก','#a4e',2]];
-const MAG={pistol:12,smg:30,shotgun:6,rifle:20},BOX={pistol:90,smg:60,shotgun:20,rifle:40},RESERVE={pistol:180,smg:270,shotgun:120,rifle:240};
+const MAG={pistol:12,smg:30,shotgun:6,rifle:20},BOX={pistol:90,smg:60,shotgun:6,rifle:20},RESERVE={pistol:180,smg:270,shotgun:120,rifle:240};
+const WEAPON_AFFIXES=[{id:'damage',name:'พลังโจมตี',min:4,max:12},{id:'critChance',name:'โอกาสคริติคอล',min:2,max:7},{id:'critDamage',name:'ความแรงคริติคอล',min:10,max:30},{id:'fireRate',name:'ความเร็วการยิง',min:3,max:12},{id:'accuracy',name:'ความแม่นยำ',min:3,max:10},{id:'reloadSpeed',name:'ความเร็วรีโหลด',min:5,max:18},{id:'magazineSize',name:'ขนาดแม็กกาซีน',min:5,max:20},{id:'armorPen',name:'เจาะเกราะ',min:3,max:12},{id:'lifesteal',name:'ดูดเลือด',min:1,max:4}];
+const SPECIAL_AFFIXES=[{id:'executioner',name:'เพชฌฆาต',desc:'ดาเมจเพิ่ม 15% เมื่อศัตรู HP ต่ำกว่า 30%'},{id:'bloodPact',name:'พันธสัญญาโลหิต',desc:'ดูดเลือดเพิ่ม 3%'},{id:'overclock',name:'โอเวอร์คล็อก',desc:'ความเร็วการยิงเพิ่ม 10%'}];
+function rollWeaponAffixes(rank,boss){const pool=WEAPON_AFFIXES.slice(),count=Math.min(pool.length,1+rank+(boss?1:0)),affixes=[];for(let i=0;i<count;i++){const at=Math.random()*pool.length|0,a=pool.splice(at,1)[0];affixes.push({id:a.id,v:a.min+(Math.random()*(a.max-a.min+1)|0)});}const specialChance=rank>=2?(boss?0.55:0.22):(boss?0.18:0.04);const special=Math.random()<specialChance?SPECIAL_AFFIXES[Math.random()*SPECIAL_AFFIXES.length|0].id:null;return {affixes,special};}
+function affixValue(g,id){return (g&&g.affixes||[]).filter(a=>a.id===id).reduce((n,a)=>n+(a.v||0),0);}
+function weaponMagazine(g){const k=GUN[g.g][4];return Math.max(1,Math.round(MAG[k]*(1+affixValue(g,'magazineSize')/100)));}
+function weaponAffixText(g){const list=(g&&g.affixes||[]).map(a=>{const def=WEAPON_AFFIXES.find(v=>v.id===a.id);return def?'+'+a.v+'% '+def.name:'';}).filter(Boolean);const special=SPECIAL_AFFIXES.find(v=>v.id===(g&&g.special));if(special)list.push('✦ '+special.name);return list.length?list.join(' · '):'ยังไม่มีค่าสถานะพิเศษ';}
 const fresh=()=>({weaponMode:'gun',materials:{powder:0},lv:1,xp:0,hp:100,pts:0,atk:0,vit:0,med:0,meds:{bandage:1,firstaid:0,trauma:0},gear:{vest:null,helmet:null,boots:null,gloves:null},gearBag:[],boxes:[],ammo:{pistol:60,smg:0,shotgun:0,rifle:0},mag:{pistol:12,smg:0,shotgun:0,rifle:0},scrap:0,cap:10,slots:12,gun:{g:0,r:0},bag:[],loot:[]});
 let p=fresh();try{const old=JSON.parse(localStorage.getItem(KEY));if(old)p={...p,...old,materials:{powder:0,...old.materials},meds:{...p.meds,...old.meds},gear:{...p.gear,...old.gear},gearBag:old.gearBag||[],boxes:old.boxes||[],ammo:{...p.ammo,...old.ammo},mag:{...p.mag,...old.mag}}}catch(e){}
 if(p.med>0){p.meds.firstaid=Math.min(10,(p.meds.firstaid||0)+p.med);p.med=0;}
@@ -111,7 +117,7 @@ $('auth-signin').onclick=async()=>{const email=$('auth-email').value.trim(),pass
 $('auth-google').onclick=async()=>{if(!cloudClient)return authMessage('ระบบบัญชียังไม่ได้ตั้งค่า Firebase');authMessage('กำลังเชื่อมต่อ Google...');try{const provider=new firebase.auth.GoogleAuthProvider();if(/iPhone|iPad|iPod/i.test(navigator.userAgent))await firebase.auth().signInWithRedirect(provider);else await firebase.auth().signInWithPopup(provider);}catch(e){authMessage(firebaseError(e));}};
 
 
-const maxHp=()=>100+p.lv*8+p.vit*20,dmg=g=>Math.round((9+p.lv+p.atk*3)*GUN[g.g][1]*RAR[g.r][2]),need=()=>p.lv*30,used=()=>p.bag.reduce((a,i)=>a+GUN[i.g][3],0)+p.boxes.reduce(a=>a+2,0),stage=()=>Math.min(9,p.cap/10-1);
+const maxHp=()=>100+p.lv*8+p.vit*20,dmg=g=>Math.round((9+p.lv+p.atk*3)*GUN[g.g][1]*RAR[g.r][2]*(1+affixValue(g,'damage')/100)),need=()=>p.lv*30,used=()=>p.bag.reduce((a,i)=>a+GUN[i.g][3],0)+p.boxes.reduce(a=>a+2,0),stage=()=>Math.min(9,p.cap/10-1);
 let z=null,t=0,cd=0,walk=80,scroll=0,shot=0,knifeSwing=0,over=0,tab=0,pop=null,loot=[],fieldShop=null,nextShopAt=8500+Math.random()*4000,levelFx=0,damageFlash=0;
 const say=m=>$('log').textContent=m;
 function gearName(k){return ({vest:'เสื้อเกราะ',helmet:'หมวก',boots:'รองเท้า',gloves:'ถุงมือ'})[k]||k}
@@ -169,8 +175,8 @@ function die(){const b=z.boss,dx=z.x;z=null;walk=80;p.xp+=b?150:14+p.lv;p.scrap+
  if(Math.random()<(b?.30:.04)){
   const pool=[0];if(p.lv>=4)pool.push(1);if(p.lv>=6)pool.push(3);if(p.lv>=7)pool.push(2);
   const g=pool[Math.random()*pool.length|0],maxRank=Math.min(3,Math.floor((p.lv-1)/5));
-  const r=Math.min(3,Math.random()<.08?maxRank:Math.max(0,maxRank-1));
-  loot.push({kind:'gun',g:{g,r},x:dx+42});
+  const r=Math.min(3,Math.random()<.08?maxRank:Math.max(0,maxRank-1)),rolled=rollWeaponAffixes(r,b);
+  loot.push({kind:'gun',g:{g,r,...rolled},x:dx+42});
  }
  if(Math.random()<(b?.72:.24)){loot.push({kind:'material',m:'powder',q:b?2+(Math.random()*2|0):1,x:dx+34});}
  if(b){p.cap+=10;p.med+=3;say('ชนะบอส! ด่านต่อไป: '+STAGE[stage()]);}
@@ -409,7 +415,7 @@ $('quick-switch').onclick=e=>{const b=e.target.closest('button[data-quick]');if(
 $('panel').onclick=e=>{const b=e.target.closest('button');if(!b)return;const[a,i]=b.dataset.a.split(':');
  if(a==='closepanel'){document.body.classList.remove('menu-open');tab=0;sig='';ui();return;}
  if(a=='fieldleave'&&fieldShop){document.body.classList.remove('menu-open');fieldShop=null;$('shop-alert').classList.remove('show');tab=0;walk=100;nextShopAt=t+9000+Math.random()*5000;say('ออกจากร้านค้าแล้ว เดินทางต่อ');}
- if(a=='fieldgun'&&fieldShop){const g=fieldShop.gun,cost=fieldShop.prices.gun;if(p.scrap>=cost&&used()+GUN[g.g][3]<=p.slots){p.scrap-=cost;p.bag.push({...g});say('ซื้อ '+GUN[g.g][0]+' สำเร็จ · เลือกซื้อสินค้าอื่นต่อได้');tab=4;}}
+ if(a=='fieldgun'&&fieldShop){const g=fieldShop.gun,cost=fieldShop.prices.gun;if(p.scrap>=cost&&used()+GUN[g.g][3]<=p.slots){p.scrap-=cost;p.bag.push({...g,...rollWeaponAffixes(g.r,false)});say('ซื้อ '+GUN[g.g][0]+' สำเร็จ · เลือกซื้อสินค้าอื่นต่อได้');tab=4;}}
  if(a=='fieldammo'&&i&&fieldShop){const item=fieldShop.ammo.find(v=>v.type===i),cost=fieldShop.prices.ammo;if(item&&p.scrap>=cost&&(p.boxes.some(b=>b.type===i&&b.qty<BOX[i])||used()+2<=p.slots)&&(p.ammo[i]||0)<RESERVE[i]){const qty=Math.min(item.qty,RESERVE[i]-(p.ammo[i]||0));p.scrap-=cost;const added=addAmmo(i,qty);say('ซื้อกระสุน '+i.toUpperCase()+' '+added+' นัด · เลือกซื้อสินค้าอื่นต่อได้');tab=4;}}
  if(a=='heal'&&i){const amount={bandage:25,firstaid:60,trauma:100}[i]||0;if((p.meds[i]||0)>0&&p.hp<maxHp()&&!over){p.meds[i]--;p.hp=Math.min(maxHp(),p.hp+amount);say('ใช้ไอเท็มฟื้นฟู +'+amount+' HP');}else if(p.hp>=maxHp())say('พลังชีวิตเต็มอยู่แล้ว');}
  if(a=='dropbox'){const n=+i,bx=p.boxes[n];if(bx){p.boxes.splice(n,1);say('ทิ้งกล่องกระสุน '+bx.type.toUpperCase()+' (รายการกล่อง)');}}
