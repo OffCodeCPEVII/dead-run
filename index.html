@@ -118,15 +118,22 @@ $('auth-google').onclick=async()=>{if(!cloudClient)return authMessage('ระบ
 
 
 const maxHp=()=>100+p.lv*8+p.vit*20,dmg=g=>Math.round((9+p.lv+p.atk*3)*GUN[g.g][1]*RAR[g.r][2]*(1+affixValue(g,'damage')/100)),need=()=>p.lv*30,used=()=>p.bag.reduce((a,i)=>a+GUN[i.g][3],0)+p.boxes.reduce(a=>a+2,0),stage=()=>Math.min(9,p.cap/10-1);
-let z=null,t=0,cd=0,walk=80,scroll=0,shot=0,knifeSwing=0,over=0,tab=0,pop=null,loot=[],fieldShop=null,nextShopAt=8500+Math.random()*4000,levelFx=0,damageFlash=0;
+let z=null,extraZ=[],t=0,cd=0,walk=80,scroll=0,shot=0,knifeSwing=0,over=0,tab=0,pop=null,loot=[],fieldShop=null,nextShopAt=8500+Math.random()*4000,levelFx=0,damageFlash=0;
 const say=m=>$('log').textContent=m;
 function gearName(k){return ({vest:'เสื้อเกราะ',helmet:'หมวก',boots:'รองเท้า',gloves:'ถุงมือ'})[k]||k}
-function spawn(boss){
+function makeEnemy(boss=false,offset=0){
  const k=1+p.lv*.12+stage()*.3;
  const kinds=['common','common','fast','heavy','armor'];
  const kind=boss?'b'+(stage()%4+1):kinds[Math.random()*kinds.length|0];
  const hp=(boss?340:{common:42,fast:26,heavy:78,armor:66}[kind])*k;
- z={boss,kind,x:270,hp,max:hp,atk:(boss?13:5)*k,sp:boss?.34:kind==='fast'?1.05:kind==='heavy'?.48:.68,cd:0,hit:0,attack:0};
+ return {boss,kind,x:270+offset,hp,max:hp,atk:(boss?13:5)*k,sp:boss?.34:kind==='fast'?1.05:kind==='heavy'?.48:.68,cd:0,hit:0,attack:0,anim:0};
+}
+function spawn(boss=false){
+ if(boss){extraZ=[];z=makeEnemy(true);return;}
+ const count=p.lv>=30?1+(Math.random()*5|0):p.lv>=20?2+(Math.random()*2|0):1;
+ z=makeEnemy(false);extraZ=[];
+ for(let i=1;i<count;i++)extraZ.push(makeEnemy(false,i*34));
+ if(count>1)say('ฝูงซอมบี้ปรากฏตัว '+count+' ตัว!');
 }
 function addAmmo(k,amount){
  let left=Math.max(0,Math.min(amount,RESERVE[k]-(p.ammo[k]||0))),initial=left;
@@ -160,7 +167,7 @@ function autoSelectAmmoGun(){
  }
  cd=24;shot=0;say('กระสุนหมด · เปลี่ยนไปใช้'+GUN[next.g][0]);save();sig='';ui();return true;
 }
-function die(){const b=z.boss,dx=z.x;z=null;walk=80;p.xp+=b?150:14+p.lv;p.scrap+=b?40:3;
+function die(){const b=z.boss,dx=z.x;z=extraZ.shift()||null;walk=z?0:80;p.xp+=b?150:14+p.lv;p.scrap+=b?40:3;
  // Zombies drop ammunition boxes and medical supplies only; never firearms.
  if(Math.random()<(b?.62:.30)){const a=Math.random()<(b?.73:.69)?'pistol':['smg','shotgun','rifle'][Math.random()*3|0];const ranges={pistol:[8,14],smg:[8,16],shotgun:[2,4],rifle:[5,10]};const [lo,hi]=ranges[a];loot.push({kind:'ammo',a,q:lo+(Math.random()*(hi-lo+1)|0),x:dx});}
  if(Math.random()<(b?.55:.13)){const q=Math.random();loot.push({kind:'heal',h:q<.68?'bandage':q<.94?'firstaid':'trauma',x:dx+16});}
@@ -222,8 +229,9 @@ function step(){
  }
  if(!over)scroll+=1.35;
  if(over){if(--over===0){p.hp=maxHp();walk=65}return}
- if(!z){if(--walk<=0)spawn()}
- else{
+ if(!z&&!extraZ.length){if(--walk<=0)spawn()}
+ for(const e of extraZ){e.anim=(e.anim||0)+1;e.hit=Math.max(0,e.hit-1);if(e.x>88)e.x-=e.sp;else if(--e.cd<=0){e.cd=68;e.attack=22;const defense=Object.values(p.gear).reduce((n,g)=>n+(g?.def||0),0);const reduced=Math.max(1,Math.round(e.atk*(1-Math.min(.6,defense*.012))));p.hp-=reduced;damageFlash=12;}else e.attack=Math.max(0,e.attack-1);}
+ if(z){
   z.anim=(z.anim||0)+1;z.hit=Math.max(0,z.hit-1);
   if(z.x>88)z.x-=z.sp;
   else if(--z.cd<=0){z.cd=z.boss?52:68;z.attack=22;const defense=Object.values(p.gear).reduce((n,g)=>n+(g?.def||0),0);const reduced=Math.max(1,Math.round(z.atk*(1-Math.min(.6,defense*.012))));p.hp-=reduced;damageFlash=12;z.attack=22}
@@ -256,7 +264,7 @@ function step(){
     if(z.hp<=0)die();
    }
   }
-  if(p.hp<=0){p.hp=0;over=150;z=null;say('คุณล้มลง กำลังฟื้นตัว')}
+  if(p.hp<=0){p.hp=0;over=150;z=null;extraZ=[];say('คุณล้มลง กำลังฟื้นตัว')}
  }
 }function pic(k,X,h,y=186){const i=IMG[k];if(i&&i.width){x.save();x.imageSmoothingEnabled=false;x.drawImage(i,X,y-h,i.width*h/i.height,h);x.restore()}}function playerFrame(X=35,h=62,y=186){
  const im=IMG['combat-v3'];
@@ -348,24 +356,24 @@ function draw(){
  playerFrame(35,62);
  
  // Enemy sprite art faces left and advances toward player.
- if(z){
-  const h=z.boss?86:z.kind==='fast'?55:z.kind==='heavy'?68:z.kind==='armor'?66:58;
+ for(const e of extraZ.concat(z?[z]:[])){
+  const h=e.boss?86:e.kind==='fast'?55:e.kind==='heavy'?68:e.kind==='armor'?66:58;
   // Use the four distinct walk poses at a steady cadence. z.anim advances in step(), not draw().
-  const lunging=z.attack>0,phase=lunging?(22-z.attack)/22:0;
-  x.globalAlpha=z.hit>0?.72:1;
+  const lunging=e.attack>0,phase=lunging?(22-e.attack)/22:0;
+  x.globalAlpha=e.hit>0?.72:1;
   x.save();
   if(lunging)x.translate(-Math.sin(phase*Math.PI)*10,0);
-  if(!drawZombieSprite(z.kind,z.x-29,h))pic(z.kind,z.x-25,h);
+  if(!drawZombieSprite(e.kind,e.x-29,h))pic(e.kind,e.x-25,h);
   x.restore();
   if(lunging){
    const reach=Math.sin(phase*Math.PI);
    x.save();x.strokeStyle='#ff5a4f';x.lineWidth=3;x.globalAlpha=.9;
-   x.beginPath();x.arc(z.x-20,180-h+31,19,-.9+reach*.2,.7+reach*.55);x.stroke();
-   x.fillStyle='#ffb45b';x.fillRect(z.x-48,180-h+25,13,3);x.restore();
+   x.beginPath();x.arc(e.x-20,180-h+31,19,-.9+reach*.2,.7+reach*.55);x.stroke();
+   x.fillStyle='#ffb45b';x.fillRect(e.x-48,180-h+25,13,3);x.restore();
   }
   x.globalAlpha=1;
-  x.fillStyle='#210b0d';x.fillRect(z.x-12,180-h-9,44,5);
-  x.fillStyle='#ef3945';x.fillRect(z.x-12,180-h-9,44*Math.max(0,z.hp)/z.max,5);
+  x.fillStyle='#210b0d';x.fillRect(e.x-12,180-h-9,44,5);
+  x.fillStyle='#ef3945';x.fillRect(e.x-12,180-h-9,44*Math.max(0,e.hp)/e.max,5);
  }
  // Projectile starts at the equipped gun muzzle (hand height), never at the face/eye.
  if(shot>0){
@@ -403,7 +411,7 @@ function renderQuickSwitch(){
 }
 function ui(){renderQuickSwitch();
  if(tab===0)document.body.classList.remove('menu-open');else document.body.classList.add('menu-open');
- const boss=p.lv>=p.cap&&!z&&!over;
+ const boss=p.lv>=p.cap&&!z&&!extraZ.length&&!over;
  const bossNav=$('boss-nav');if(bossNav){bossNav.disabled=!boss;bossNav.textContent=boss?'☠ ท้าทายบอส!':'☠ ท้าทายบอส · Lv.'+p.cap;}
  const sigNow=[boss,tab,p.weaponMode,p.materials.powder,p.med,p.pts,p.scrap,p.lv,p.hp,p.gun.g,p.gun.r,p.slots,p.bag.map(g=>JSON.stringify(g)).join("|")+"|"+JSON.stringify(p.gun),p.boxes.length,p.gearBag.length,JSON.stringify(p.gear),z?z.hp:0,JSON.stringify(p.mag),JSON.stringify(p.ammo),JSON.stringify(p.meds)].join();
  if(sigNow===sig)return;sig=sigNow;
@@ -418,7 +426,7 @@ function ui(){renderQuickSwitch();
  :`${head('พัฒนาตัวละคร / UPGRADES',`แต้มอัปเกรด ${p.pts}`)}<div class="statgrid"><div class="stat">⚔ พลังโจมตี<b>+${p.atk*3}</b></div><div class="stat">❤️ โบนัส HP<b>+${p.vit*20}</b></div><div class="stat">✦ เลเวล<b>${p.lv} / ${p.cap}</b></div><div class="stat">EXP ถัดไป<b>${need()-p.xp}</b></div></div><div class="g">${btn('atk','⚔ เพิ่มพลังโจมตี',!p.pts)}${btn('vit','♥ เพิ่มพลังชีวิต',!p.pts)}</div><p class="muted">ทุก 10 เลเวลต้องเอาชนะบอสเพื่อปลดล็อก Level Cap ถ้ายังไม่พร้อมสามารถฟาร์มต่อได้</p>`;
  document.querySelectorAll('nav button').forEach(b=>b.className=+b.dataset.t===tab?'on':'');
 }
-document.querySelector('nav').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.a==='bossnav'){if(p.lv>=p.cap&&!z&&!over){spawn(true);say('บอสปรากฏตัว!');save();sig='';ui()}return;}const v=b.dataset.t;if(v!=null){tab=+v;document.body.classList.add('menu-open');ui()}};
+document.querySelector('nav').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.a==='bossnav'){if(p.lv>=p.cap&&!z&&!extraZ.length&&!over){spawn(true);say('บอสปรากฏตัว!');save();sig='';ui()}return;}const v=b.dataset.t;if(v!=null){tab=+v;document.body.classList.add('menu-open');ui()}};
 $('shop-open').onclick=()=>{tab=4;document.body.classList.add('menu-open');ui();};
 $('quick-switch').onclick=e=>{const b=e.target.closest('button[data-quick]');if(!b)return;const key=b.dataset.quick;if(key==='knife'){p.weaponMode='knife';shot=0;cd=0;knifeSwing=0;say('เปลี่ยนเป็นมีด · พร้อมโจมตีระยะประชิด');}else{const idx=key==='current'?-1:Number(key);if(idx>=0&&p.bag[idx]){const old=p.gun;p.gun=p.bag[idx];p.bag[idx]=old;}p.weaponMode='gun';shot=0;cd=0;const k=GUN[p.gun.g][4];say('สลับเป็น '+GUN[p.gun.g][0]+' · '+(p.mag[k]||0)+'/'+(p.ammo[k]||0));}save();sig='';quickSig='';ui();};
 $('panel').onclick=e=>{const b=e.target.closest('button');if(!b)return;const[a,i]=b.dataset.a.split(':');
@@ -434,7 +442,7 @@ $('panel').onclick=e=>{const b=e.target.closest('button');if(!b)return;const[a,i
  if(a=='useknife'){p.weaponMode='knife';shot=0;cd=0;say('เปลี่ยนอาวุธหลักเป็นมีด · ไม่ใช้กระสุน');}
  if(a=='usegun'){p.weaponMode='gun';shot=0;cd=0;say('เปลี่ยนกลับมาใช้ '+GUN[p.gun.g][0]);}
  if(a=='reload'){const k=GUN[p.gun.g][4],n=Math.min(weaponMagazine(p.gun)-(p.mag[k]||0),p.ammo[k]||0);p.mag[k]=(p.mag[k]||0)+consumeAmmo(k,n);cd=Math.max(5,Math.round(20/(1+affixValue(p.gun,'reloadSpeed')/100)));say(n?'รีโหลดสำเร็จ':'ไม่มีกระสุนสำรอง · ใช้มีดต่อสู้')}
- if(a=='boss'){spawn(true);say('บอสปรากฏตัว!')}
+ if(a=='boss'&&!z&&!extraZ.length){spawn(true);say('บอสปรากฏตัว!')}
  if(a=='wear'){const g=p.gearBag[i],slot=g.type,old=p.gear[slot];p.gear[slot]=g;if(old)p.gearBag[i]=old;else p.gearBag.splice(i,1);say('สวมใส่ '+gearName(slot)+' แล้ว')}
  if(a=='scrapgear'){const g=p.gearBag[+i];if(g){p.scrap+=5*g.rank;p.gearBag.splice(+i,1);say('ย่อยอุปกรณ์ ได้ Scrap '+(5*g.rank))}}
  if(a=='eq'){const n=p.bag[i];if(used()-GUN[n.g][3]+GUN[p.gun.g][3]>p.slots)return say('กระเป๋าไม่พอเก็บปืนเดิม');p.bag[i]=p.gun;p.gun=n}
