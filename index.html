@@ -122,11 +122,20 @@ let z=null,extraZ=[],t=0,cd=0,walk=80,scroll=0,shot=0,knifeSwing=0,over=0,tab=0,
 const say=m=>$('log').textContent=m;
 function gearName(k){return ({vest:'เสื้อเกราะ',helmet:'หมวก',boots:'รองเท้า',gloves:'ถุงมือ'})[k]||k}
 function makeEnemy(boss=false,offset=0){
- const k=1+p.lv*.12+stage()*.3;
+ // Enemy strength scales continuously with survivor level and unlocked stage.
+ const lv=Math.max(0,p.lv-1),st=stage();
+ const hpScale=1+lv*.16+st*.45;
+ const atkScale=1+lv*.10+st*.30;
+ const speedScale=1+Math.min(.35,lv*.004+st*.025);
+ const attackScale=1+Math.min(.5,lv*.006+st*.025);
  const kinds=['common','common','fast','heavy','armor'];
- const kind=boss?'b'+(stage()%4+1):kinds[Math.random()*kinds.length|0];
- const hp=(boss?340:{common:42,fast:26,heavy:78,armor:66}[kind])*k;
- return {boss,kind,x:270+offset,hp,max:hp,atk:(boss?13:5)*k,sp:boss?.34:kind==='fast'?1.05:kind==='heavy'?.48:.68,cd:0,hit:0,attack:0,anim:0};
+ const kind=boss?'b'+(st%4+1):kinds[Math.random()*kinds.length|0];
+ const bossHpScale=boss?1.35+st*.08:1;
+ const bossAtkScale=boss?1.18+st*.055:1;
+ const hp=(boss?340:{common:42,fast:26,heavy:78,armor:66}[kind])*hpScale*bossHpScale;
+ const baseSpeed=boss?.34:kind==='fast'?1.05:kind==='heavy'?.48:.68;
+ const attackCd=Math.max(36,Math.round((boss?52:68)/attackScale));
+ return {boss,kind,x:270+offset,hp,max:hp,atk:(boss?13:5)*atkScale*bossAtkScale,sp:baseSpeed*speedScale,attackCd,cd:0,hit:0,attack:0,anim:0};
 }
 function spawn(boss=false){
  if(boss){extraZ=[];z=makeEnemy(true);return;}
@@ -230,11 +239,11 @@ function step(){
  if(!over)scroll+=1.35;
  if(over){if(--over===0){p.hp=maxHp();walk=65}return}
  if(!z&&!extraZ.length){if(--walk<=0)spawn()}
- for(const e of extraZ){e.anim=(e.anim||0)+1;e.hit=Math.max(0,e.hit-1);if(e.x>88)e.x-=e.sp;else if(--e.cd<=0){e.cd=68;e.attack=22;const defense=Object.values(p.gear).reduce((n,g)=>n+(g?.def||0),0);const reduced=Math.max(1,Math.round(e.atk*(1-Math.min(.6,defense*.012))));p.hp-=reduced;damageFlash=12;}else e.attack=Math.max(0,e.attack-1);}
+ for(const e of extraZ){e.anim=(e.anim||0)+1;e.hit=Math.max(0,e.hit-1);if(e.x>88)e.x-=e.sp;else if(--e.cd<=0){e.cd=e.attackCd||68;e.attack=22;const defense=Object.values(p.gear).reduce((n,g)=>n+(g?.def||0),0);const reduced=Math.max(1,Math.round(e.atk*(1-Math.min(.6,defense*.012))));p.hp-=reduced;damageFlash=12;}else e.attack=Math.max(0,e.attack-1);}
  if(z){
   z.anim=(z.anim||0)+1;z.hit=Math.max(0,z.hit-1);
   if(z.x>88)z.x-=z.sp;
-  else if(--z.cd<=0){z.cd=z.boss?52:68;z.attack=22;const defense=Object.values(p.gear).reduce((n,g)=>n+(g?.def||0),0);const reduced=Math.max(1,Math.round(z.atk*(1-Math.min(.6,defense*.012))));p.hp-=reduced;damageFlash=12;z.attack=22}
+  else if(--z.cd<=0){z.cd=z.attackCd||(z.boss?52:68);z.attack=22;const defense=Object.values(p.gear).reduce((n,g)=>n+(g?.def||0),0);const reduced=Math.max(1,Math.round(z.atk*(1-Math.min(.6,defense*.012))));p.hp-=reduced;damageFlash=12;z.attack=22}
   else z.attack=Math.max(0,z.attack-1);
   if(z.x<218&&--cd<=0){
    const ak=GUN[p.gun.g][4],loaded=p.mag[ak]||0;
