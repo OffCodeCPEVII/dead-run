@@ -203,6 +203,15 @@ function die(){const b=z.boss,dx=z.x;z=extraZ.shift()||null;walk=z?0:80;p.xp+=b?
  if(b){p.cap+=10;p.med+=3;mapChoice=makeMapChoices();showMapChoice();say('ชนะบอส! เลือกแผนที่สำหรับด่านถัดไป');}
  let gained=0;while(p.lv<p.cap&&p.xp>=need()){p.xp-=need();p.lv++;p.pts++;p.hp=maxHp();gained++;}if(gained){levelFx=150;say('LEVEL UP! เลเวล '+p.lv+' · ได้แต้มอัปเกรด '+gained);}
  if(p.lv>=p.cap)p.xp=Math.min(p.xp,need());save();ui()}
+function autoHeal(){
+ if(over||p.hp<=0||p.hp>=maxHp()*.5)return false;
+ const choices=[{key:'bandage',amount:25},{key:'firstaid',amount:60},{key:'trauma',amount:100}].filter(m=>(p.meds[m.key]||0)>0);
+ if(!choices.length)return false;
+ const needed=maxHp()*.5-p.hp;
+ choices.sort((a,b)=>{const aFits=a.amount>=needed,bFits=b.amount>=needed;if(aFits!==bFits)return aFits?-1:1;return a.amount-b.amount;});
+ const med=choices[0];p.meds[med.key]--;p.hp=Math.min(maxHp(),p.hp+med.amount);
+ say('HP ต่ำกว่า 50% · ใช้'+({bandage:'ผ้าพันแผล',firstaid:'ชุดปฐมพยาบาล',trauma:'ชุดห้ามเลือด'}[med.key])+'อัตโนมัติ +'+med.amount+' HP');save();return true;
+}
 function step(){
  t++;if(mapChoice)return;shot--;if(knifeSwing>0)knifeSwing--;if(levelFx>0)levelFx--;if(damageFlash>0)damageFlash--;if(pop&&--pop.n<0)pop=null;
  if(fieldShop)return;
@@ -244,11 +253,11 @@ function step(){
  if(!over)scroll+=1.35;
  if(over){if(--over===0){p.hp=maxHp();walk=65}return}
  if(!z&&!extraZ.length){if(--walk<=0)spawn()}
- for(const e of extraZ){e.anim=(e.anim||0)+1;e.hit=Math.max(0,e.hit-1);if(e.x>88)e.x-=e.sp;else if(--e.cd<=0){e.cd=e.attackCd||68;e.attack=22;const defense=Object.values(p.gear).reduce((n,g)=>n+(g?.def||0),0);const reduced=Math.max(1,Math.round(e.atk*(1-Math.min(.6,defense*.012))));p.hp-=reduced;damageFlash=12;}else e.attack=Math.max(0,e.attack-1);}
+ for(const e of extraZ){e.anim=(e.anim||0)+1;e.hit=Math.max(0,e.hit-1);if(e.x>88)e.x-=e.sp;else if(--e.cd<=0){e.cd=e.attackCd||68;e.attack=22;const defense=Object.values(p.gear).reduce((n,g)=>n+(g?.def||0),0);const reduced=Math.max(1,Math.round(e.atk*(1-Math.min(.6,defense*.012))));p.hp-=reduced;damageFlash=12;autoHeal();}else e.attack=Math.max(0,e.attack-1);}
  if(z){
   z.anim=(z.anim||0)+1;z.hit=Math.max(0,z.hit-1);
   if(z.x>88)z.x-=z.sp;
-  else if(--z.cd<=0){z.cd=z.attackCd||(z.boss?52:68);z.attack=22;const defense=Object.values(p.gear).reduce((n,g)=>n+(g?.def||0),0);const reduced=Math.max(1,Math.round(z.atk*(1-Math.min(.6,defense*.012))));p.hp-=reduced;damageFlash=12;z.attack=22}
+  else if(--z.cd<=0){z.cd=z.attackCd||(z.boss?52:68);z.attack=22;const defense=Object.values(p.gear).reduce((n,g)=>n+(g?.def||0),0);const reduced=Math.max(1,Math.round(z.atk*(1-Math.min(.6,defense*.012))));p.hp-=reduced;damageFlash=12;autoHeal();z.attack=22}
   else z.attack=Math.max(0,z.attack-1);
   if(z.x<218&&--cd<=0){
    const ak=GUN[p.gun.g][4],loaded=p.mag[ak]||0;
